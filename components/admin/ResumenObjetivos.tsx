@@ -43,7 +43,7 @@ export function ResumenObjetivos() {
       estado: (p.duplicadosPrecision ?? 0) >= 0.9 ? "cumple" : "no",
       valor: pct(p.duplicadosPrecision ?? 0),
       meta: "Meta: precisión ≥ 90 %",
-      nota: "300 pares simulados en prueba, umbral elegido en validación",
+      nota: "300 fichas repetidas en prueba, umbral elegido en validación",
       avance: (p.duplicadosPrecision ?? 0) / 0.9,
     },
     {

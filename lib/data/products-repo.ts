@@ -811,7 +811,7 @@ async function persistirPrediccionesYEmbeddings(
 // --- CU5: detección de duplicados a partir de los embeddings guardados ----
 //
 // Regla (elegida con ml/evaluar_duplicados.py en VALIDACIÓN y medida en
-// PRUEBA con pares simulados): un producto es posible duplicado si el
+// PRUEBA con 300 fichas repetidas): un producto es posible duplicado si el
 // PROMEDIO de la similitud coseno de los tres modelos (ResNet-50,
 // EfficientNet-B0 y BETO) llega a UMBRAL_DUPLICADO. Iteración 5 (BETO
 // reentrenado): umbral 0,88 elegido en validación (93,4 %); en prueba,
