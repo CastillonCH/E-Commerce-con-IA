@@ -14,7 +14,7 @@ const serverEnvSchema = z.object({
   AI_SERVICE_URL: z.string().url().optional(),
   AI_API_KEY: z.string().optional(),
   // "todos": cada ficha pasa por /admin/revision sin importar la
-  // confianza (proceso P1 del T1: el analista siempre confirma o
+  // confianza (proceso P1: el analista siempre confirma o
   // corrige). "umbral": publica directo si confianza >= REVIEW_THRESHOLD.
   REVIEW_POLICY: z.enum(["todos", "umbral"]).default("todos"),
   REVIEW_THRESHOLD: z.coerce.number().min(0).max(1).default(0.75),

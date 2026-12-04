@@ -601,7 +601,7 @@ export interface CreateProductFromAIInput {
   descripcion: string;
   marca: string;
   departamento: Departamento;
-  // Categoría elegida a mano por el personal (línea base del problema, T1
+  // Categoría elegida a mano por el personal (línea base del problema,
   // sección 1.2.1) — se guarda en productos.categoria_manual_id, nunca se
   // usa como categoría final: esa la sugiere la IA y se confirma en revisión.
   categoriaManualNombre: string;
@@ -818,10 +818,12 @@ async function persistirPrediccionesYEmbeddings(
 // precisión 94,9 % (meta OE3 >= 90 %) y encuentra el 56 % de los duplicados.
 // Iteración 7: se recalculó en validación y 0,88 sigue siendo el umbral
 // elegido; en prueba da 93,3 % de precisión y encuentra el 64,7 %.
+// Iteración 8 (texto con multilingual-E5): el umbral elegido en validación
+// baja a 0,86; en prueba da 93,0 % de precisión y encuentra el 79,7 %.
 // Con el BETO nuevo, 0,85 bajaba a 85 % en validación.
 // La regla anterior ("cualquier modelo >= 0,90") daba 16-27 % de precisión:
 // BETO pone cerca textos distintos y disparaba avisos falsos.
-export const UMBRAL_DUPLICADO = 0.88;
+export const UMBRAL_DUPLICADO = 0.86;
 // Vecinos por modelo que se consideran antes de promediar.
 const CANDIDATOS_POR_MODELO = 20;
 

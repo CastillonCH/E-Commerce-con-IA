@@ -40,7 +40,7 @@ export async function listModelosIA(): Promise<ModeloIA[]> {
   }));
 }
 
-// Las metas del T1 (validación y prueba por separado) están en lib/metas-t1.ts.
+// Las metas del proyecto (validación y prueba por separado) están en lib/metas.ts.
 
 export interface MetricasClasificacion {
   modelo: string;

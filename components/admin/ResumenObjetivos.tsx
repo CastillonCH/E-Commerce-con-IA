@@ -2,7 +2,7 @@ import { CheckCircle2, CircleAlert, Image as ImageIcon, Copy, Type, Target } fro
 import { AUTOPUBLICACION, EN_PRODUCCION, ITERACIONES } from "@/lib/historial-iteraciones";
 import { cn } from "@/lib/utils";
 
-// Resumen visual del panel de modelos: semáforo por objetivo del T1 y la
+// Resumen visual del panel de modelos: semáforo por objetivo del proyecto y la
 // evolución de las iteraciones (gráfico SVG propio, sin librerías).
 
 type Estado = "cumple" | "parcial" | "no";
@@ -29,7 +29,7 @@ export function ResumenObjetivos() {
       avance: p.resnet.acc / 0.8,
     },
     {
-      titulo: "OE2 · Texto (BETO)",
+      titulo: "OE2 · Texto (transformer)",
       icono: Type,
       estado: p.beto.f1 >= 0.85 && p.beto.f1 > p.tfidf.f1 ? "cumple" : "no",
       valor: `F1 ${dec(p.beto.f1)}`,
@@ -61,7 +61,7 @@ export function ResumenObjetivos() {
     <section aria-labelledby="titulo-resumen" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 id="titulo-resumen" className="text-lg font-semibold text-slate-900">Objetivos del T1 en producción</h2>
+          <h2 id="titulo-resumen" className="text-lg font-semibold text-slate-900">Objetivos del proyecto en producción</h2>
           <p className="text-sm text-slate-500">
             Iteración {p.numero} · fusión imagen + texto: <strong className="text-slate-800">{pct(p.fusion.acc)}</strong> de
             accuracy y F1 <strong className="text-slate-800">{dec(p.fusion.f1)}</strong> en {""}
@@ -108,7 +108,7 @@ export function ResumenObjetivos() {
 
 const SERIES = [
   { clave: "fusion", nombre: "Fusión (F1)", color: "#4f46e5" },
-  { clave: "beto", nombre: "BETO (F1)", color: "#0ea5e9" },
+  { clave: "beto", nombre: "Texto transformer (F1)", color: "#0ea5e9" },
   { clave: "tfidf", nombre: "TF-IDF (F1)", color: "#94a3b8" },
   { clave: "resnet", nombre: "ResNet-50 (F1)", color: "#f59e0b" },
 ] as const;

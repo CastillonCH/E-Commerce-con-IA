@@ -3,7 +3,7 @@ import { getSession } from "@/lib/auth";
 import { query } from "@/lib/db";
 
 // v_dataset_entrenamiento ya trae exactamente las columnas que pide la
-// Fase 5 del T1 para reentrenar: producto_id, imagen_url, titulo,
+// Fase 5 (CRISP-DM) para reentrenar: producto_id, imagen_url, titulo,
 // descripcion, marca, departamento, categoria, etiqueta (indice_clase).
 const COLUMNAS = [
   "producto_id",

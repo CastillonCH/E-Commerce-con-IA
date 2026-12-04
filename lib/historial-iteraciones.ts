@@ -1,6 +1,6 @@
 // Historial de las iteraciones de entrenamiento (CRISP-DM), medido siempre
 // en el conjunto de PRUEBA. Fuentes: ml/modelos*/**/metricas.json (it. 2 a
-// 7), Tabla 24 del T2 (it. 1) y ml/modelos/duplicados/resumen_duplicados.json.
+// 8), resultados de la it. 1 y ml/modelos/duplicados/resumen_duplicados.json.
 // Validación y prueba son los mismos 980/981 productos desde la it. 2.
 
 export interface Iteracion {
@@ -50,14 +50,19 @@ export const ITERACIONES: Iteracion[] = [
     tfidf: { acc: 0.854, f1: 0.838 }, fusion: { acc: 0.875, f1: 0.853 },
   },
   {
-    numero: 7, nombre: "It. 7", descripcion: "Fotos reales del equipo, ResNet-50 SWSL y BETO uncased", entrenamiento: 20283, enProduccion: true,
+    numero: 7, nombre: "It. 7", descripcion: "Fotos reales del equipo, ResNet-50 SWSL y BETO uncased", entrenamiento: 20283,
     resnet: { acc: 0.735, f1: 0.705 }, efficientnet: { acc: 0.742, f1: 0.709 }, beto: { acc: 0.811, f1: 0.81 },
     tfidf: { acc: 0.862, f1: 0.857 }, fusion: { acc: 0.888, f1: 0.876 }, duplicadosPrecision: 0.933,
+  },
+  {
+    numero: 8, nombre: "It. 8", descripcion: "Modelo de texto multilingual-E5 en lugar de BETO", entrenamiento: 20283, enProduccion: true,
+    resnet: { acc: 0.735, f1: 0.705 }, efficientnet: { acc: 0.742, f1: 0.709 }, beto: { acc: 0.874, f1: 0.863 },
+    tfidf: { acc: 0.862, f1: 0.857 }, fusion: { acc: 0.899, f1: 0.889 }, duplicadosPrecision: 0.93,
   },
 ];
 
 export const EN_PRODUCCION = ITERACIONES.find((i) => i.enProduccion)!;
 
-// Objetivo general: aceptación automática por confianza (diagnóstico it. 7,
+// Objetivo general: aceptación automática por confianza (diagnóstico it. 8,
 // ml/modelos/diagnostico/por_confianza.csv, 980 productos de prueba).
-export const AUTOPUBLICACION = { umbral: 0.6, cobertura: 0.642, error: 0.0334 };
+export const AUTOPUBLICACION = { umbral: 0.7, cobertura: 0.626, error: 0.0163 };

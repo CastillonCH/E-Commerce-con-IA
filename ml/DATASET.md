@@ -271,3 +271,24 @@ publicó**. Los modelos individuales de imagen y BETO no mejoran en prueba
 (ResNet-50 73,5 %, EfficientNet-B0 74,2 %, BETO F1 0,810): OE1 y OE2
 siguen sin alcanzarse por separado.
 
+## Iteración 8: otro modelo base para texto
+
+Con los mismos datos de texto (iteración 6) se probaron, con
+`entrenar_cu2_beto.py --modelo-base`, dos modelos en lugar de BETO:
+BERTIN (`bertin-project/bertin-roberta-base-spanish`, RoBERTa en español)
+y multilingual-E5 (`intfloat/multilingual-e5-base`, XLM-RoBERTa base
+preentrenado para representar frases). RoBERTa-BNE ya no estaba
+disponible para descarga pública.
+
+Resultado (F1 de validación): BETO 0,817; BERTIN 0,825; multilingual-E5
+**0,889**. En prueba, multilingual-E5 llega a 87,4 % de exactitud y F1
+0,863, por encima de 0,85 y de TF-IDF (0,857): **se cumple la meta del
+modelo de texto**. Reemplaza a BETO en producción (el código del modelo
+sigue siendo `cu2-beto-v1` para no romper referencias). La fusión elegida
+en validación (peso de imagen 0,50) sube a F1 val 0,904 y en prueba a
+89,9 % y F1 0,889. Duplicados: umbral 0,86 elegido en validación; en
+prueba 93,0 % de precisión y 79,7 % de recuperación. Publicación
+automática con confianza >= 0,70: 62,6 % de las fichas con 1,6 % de
+error. Se recalcularon los embeddings de los productos de la tienda
+(`ml/it4_trabajo/reembeber.py`, carpeta de trabajo local).
+

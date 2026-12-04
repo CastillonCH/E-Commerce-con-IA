@@ -21,7 +21,7 @@ import {
 import { getServerEnv } from "@/lib/env.server";
 import { ResumenObjetivos } from "@/components/admin/ResumenObjetivos";
 import { cn } from "@/lib/utils";
-import { METAS_T1, NOMBRE_CONJUNTO, SIN_META, metricasDe, type MetricasConjunto } from "@/lib/metas-t1";
+import { METAS, NOMBRE_CONJUNTO, SIN_META, metricasDe, type MetricasConjunto } from "@/lib/metas";
 
 export default async function AdminModelosPage() {
   const session = await getSession();
@@ -57,7 +57,7 @@ export default async function AdminModelosPage() {
           <h1 className="text-2xl font-semibold text-slate-900">Modelos de IA</h1>
           <p className="mt-1 text-sm text-slate-500">
             Estado del servicio, métricas de cada modelo contra las metas del
-            T1, y el dataset para reentrenar.
+            proyecto, y el dataset para reentrenar.
           </p>
         </div>
         <a
@@ -105,7 +105,7 @@ export default async function AdminModelosPage() {
 
       <ResumenObjetivos />
 
-      {/* Tabla de modelos vs. metas del T1: validación y prueba por separado */}
+      {/* Tabla de modelos vs. metas del proyecto: validación y prueba por separado */}
       <section aria-labelledby="titulo-modelos">
         <h2 id="titulo-modelos" className="mb-1 text-lg font-semibold text-slate-900">
           Modelos registrados
@@ -117,19 +117,19 @@ export default async function AdminModelosPage() {
         </p>
         <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full min-w-[880px] text-left text-sm">
-            <caption className="sr-only">Modelos de IA frente a las metas del T1</caption>
+            <caption className="sr-only">Modelos de IA frente a las metas del proyecto</caption>
             <thead>
               <tr className="border-b border-slate-200 text-slate-500">
                 <th scope="col" className="px-4 py-3 font-medium">Modelo</th>
                 <th scope="col" className="px-4 py-3 font-medium">Estado</th>
                 <th scope="col" className="px-4 py-3 font-medium">{NOMBRE_CONJUNTO.val}</th>
                 <th scope="col" className="px-4 py-3 font-medium">{NOMBRE_CONJUNTO.test}</th>
-                <th scope="col" className="px-4 py-3 font-medium">Meta del T1</th>
+                <th scope="col" className="px-4 py-3 font-medium">Meta</th>
               </tr>
             </thead>
             <tbody>
               {modelos.map((modelo) => {
-                const meta = METAS_T1[modelo.codigo];
+                const meta = METAS[modelo.codigo];
                 return (
                   <tr key={modelo.codigo} className="border-b border-slate-100 text-slate-700 last:border-0">
                     <td className="px-4 py-3">
@@ -288,7 +288,7 @@ export default async function AdminModelosPage() {
         )}
       </div>
 
-      {/* Línea base del problema (T1 1.2.1) */}
+      {/* Línea base del problema */}
       <div>
         <h2 className="mb-3 text-lg font-semibold text-slate-900">
           Línea base: categorización manual (sin IA)

@@ -1,4 +1,4 @@
-// Metas del T1 (Tabla 10) y lectura de las métricas guardadas en
+// Metas del proyecto (objetivos específicos) y lectura de las métricas guardadas en
 // modelos_ia.metricas, separando VALIDACIÓN y PRUEBA.
 //
 // Convención (ml/registrar_metricas.py): val_accuracy / val_f1_macro y
@@ -29,18 +29,18 @@ export function metricasDe(metricas: Record<string, unknown>, conjunto: Conjunto
   return { accuracy: numero(metricas.test_accuracy), f1: numero(metricas.test_f1_macro) };
 }
 
-export interface MetaT1 {
+export interface MetaObjetivo {
   etiqueta: string;
   /** null = sin datos para decidir; `todos` sirve para comparar con la línea base. */
   cumple: (m: MetricasConjunto, todos: Record<string, MetricasConjunto>) => boolean | null;
 }
 
-const OE1: MetaT1 = {
+const OE1: MetaObjetivo = {
   etiqueta: "OE1: accuracy ≥ 80% y F1-macro ≥ 0,75",
   cumple: (m) => (m.accuracy === null || m.f1 === null ? null : m.accuracy >= 0.8 && m.f1 >= 0.75),
 };
 
-export const METAS_T1: Record<string, MetaT1> = {
+export const METAS: Record<string, MetaObjetivo> = {
   "cu1-resnet50-v1": OE1,
   "cu1-efficientnet-b0-v1": OE1,
   "cu2-beto-v1": {
@@ -54,6 +54,6 @@ export const METAS_T1: Record<string, MetaT1> = {
 };
 
 export const SIN_META: Record<string, string> = {
-  "cu2-tfidf-logreg-v1": "Línea base que BETO debe superar (sin meta propia)",
+  "cu2-tfidf-logreg-v1": "Línea base que el modelo transformer de texto debe superar (sin meta propia)",
   "cu3-fusion-multimodal-v1": "Sin meta propia: es la sugerencia que usa la tienda",
 };
