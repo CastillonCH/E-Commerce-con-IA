@@ -31,9 +31,9 @@ from comun import CLASES, LABEL2ID  # noqa: E402
 
 CARPETA_MODELOS = CARPETA_ML / "modelos"
 CARPETA_DATOS = CARPETA_ML / "datos"
-IMAGEN = ["cu1-resnet50-v1", "cu1-efficientnet-b0-v1"]
+IMAGEN_TODOS = ["cu1-resnet50-v1", "cu1-efficientnet-b0-v1", "cu1-siglip-v1"]
+NOMBRE_IMAGEN = {"cu1-resnet50-v1": "ResNet-50", "cu1-efficientnet-b0-v1": "EfficientNet-B0", "cu1-siglip-v1": "SigLIP 2"}
 TEXTO = "cu2-beto-v1"
-EN_PRODUCCION = {*IMAGEN, TEXTO, "cu3-fusion-multimodal-v1"}
 CODIGO_FUSION = "cu3-fusion-multimodal-v1"
 
 
@@ -61,6 +61,9 @@ def main() -> None:
     parser.add_argument("--modelos", type=Path, default=CARPETA_MODELOS, help="Carpeta con los modelos (p. ej. ml/modelos_it3)")
     parser.add_argument("--modelo-tfidf", type=Path, default=None, help="Carpeta de TF-IDF si no es la de --modelos")
     args = parser.parse_args()
+    # Iteración 9: la fusión usa los modelos de imagen que estén en --modelos.
+    IMAGEN = [c for c in IMAGEN_TODOS if (args.modelos / c / "probs_val.npy").exists()]
+    EN_PRODUCCION = {*IMAGEN, TEXTO, CODIGO_FUSION}
 
     y = {
         parte: pd.read_csv(CARPETA_DATOS / f"{parte}.csv")["categoria"].map(LABEL2ID).to_numpy()
@@ -83,7 +86,7 @@ def main() -> None:
     sql = [
         f"-- Métricas de validación y de prueba (iteración {args.iteracion}). Generado por ml/registrar_metricas.py.",
         "-- Convención: val_* = validación (se usó para elegir época y pesos); test_* = prueba (981 productos que",
-        "-- ningún modelo vio). Las metas del T1 se comparan con las dos en el panel.",
+        "-- ningún modelo vio). Las metas del proyecto se comparan con las dos en el panel.",
         "SET search_path = novastore, public;",
         "BEGIN;",
         # Primero todos a 'evaluado' para no chocar con la regla de un modelo por tipo, si aún existiera.
@@ -91,6 +94,9 @@ def main() -> None:
         # La fusión no viene en los datos iniciales del esquema: se crea si falta.
         "INSERT INTO modelos_ia (codigo, caso_uso, tipo, arquitectura, num_clases, estado)"
         f" VALUES ('{CODIGO_FUSION}', 'CU3', 'multimodal', 'Fusión tardía', 21, 'evaluado') ON CONFLICT (codigo) DO NOTHING;",
+        "INSERT INTO modelos_ia (codigo, caso_uso, tipo, arquitectura, dimension_embedding, num_clases, estado)"
+        " VALUES ('cu1-siglip-v1', 'CU1', 'imagen', 'SigLIP 2 ViT-B/16 + cabeza lineal', 768, 21, 'evaluado')"
+        " ON CONFLICT (codigo) DO NOTHING;",
     ]
     print(f"{'modelo':28} {'val acc':>8} {'val F1':>8} {'test acc':>9} {'test F1':>8}")
     for codigo, partes in probs.items():
@@ -108,7 +114,7 @@ def main() -> None:
         extra = ""
         if codigo == CODIGO_FUSION:
             extra = (
-                ", arquitectura = 'Fusión tardía: promedio ResNet-50 + EfficientNet-B0 (imagen) con BETO (texto)'"
+                f", arquitectura = 'Fusión tardía: {' + '.join(NOMBRE_IMAGEN[c] for c in IMAGEN)} con multilingual-E5'"
                 f", hiperparametros = COALESCE(hiperparametros, '{{}}'::jsonb) || {sql_jsonb({'peso_imagen': peso})}"
             )
         sql.append(
@@ -116,8 +122,8 @@ def main() -> None:
             f" WHERE codigo = '{codigo}';"
         )
     sql += [
-        "DO $$ BEGIN ASSERT (SELECT count(*) FROM modelos_ia WHERE estado = 'en_produccion') = 4,",
-        "  'Se esperaban 4 en producción (3 modelos + la fusión)'; END $$;",
+        f"DO $$ BEGIN ASSERT (SELECT count(*) FROM modelos_ia WHERE estado = 'en_produccion') = {len(EN_PRODUCCION)},",
+        f"  'Se esperaban {len(EN_PRODUCCION)} en producción (modelos + la fusión)'; END $$;",
         "COMMIT;",
         "",
     ]

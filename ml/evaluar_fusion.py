@@ -28,7 +28,7 @@ from comun import (
     metricas_por_fuente, resumen,
 )
 
-IMAGEN = ["cu1-resnet50-v1", "cu1-efficientnet-b0-v1"]
+IMAGEN = ["cu1-resnet50-v1", "cu1-efficientnet-b0-v1", "cu1-siglip-v1"]
 TEXTO = {"beto": "cu2-beto-v1", "tfidf": "cu2-tfidf-logreg-v1"}
 
 

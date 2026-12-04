@@ -820,6 +820,8 @@ async function persistirPrediccionesYEmbeddings(
 // elegido; en prueba da 93,3 % de precisión y encuentra el 64,7 %.
 // Iteración 8 (texto con multilingual-E5): el umbral elegido en validación
 // baja a 0,86; en prueba da 93,0 % de precisión y encuentra el 79,7 %.
+// Iteración 9 (se suma SigLIP 2 al promedio): 0,86 sigue siendo el elegido;
+// en prueba da 91,9 % de precisión y encuentra el 83,7 %.
 // Con el BETO nuevo, 0,85 bajaba a 85 % en validación.
 // La regla anterior ("cualquier modelo >= 0,90") daba 16-27 % de precisión:
 // BETO pone cerca textos distintos y disparaba avisos falsos.

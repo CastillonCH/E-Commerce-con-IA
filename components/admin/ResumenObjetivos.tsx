@@ -20,16 +20,16 @@ export function ResumenObjetivos() {
   const p = EN_PRODUCCION;
   const tarjetas: { titulo: string; icono: typeof Target; estado: Estado; valor: string; meta: string; nota: string; avance: number }[] = [
     {
-      titulo: "OE1 · Imagen (ResNet-50)",
+      titulo: `OE1 · Imagen (${p.imagen.nombre})`,
       icono: ImageIcon,
-      estado: p.resnet.acc >= 0.8 && p.resnet.f1 >= 0.75 ? "cumple" : "no",
-      valor: pct(p.resnet.acc),
+      estado: p.imagen.acc >= 0.8 && p.imagen.f1 >= 0.75 ? "cumple" : "no",
+      valor: pct(p.imagen.acc),
       meta: "Meta: accuracy ≥ 80 % y F1 ≥ 0,75",
-      nota: `F1 ${dec(p.resnet.f1)} · de ${pct(ITERACIONES[0].resnet.acc)} en la it. 1`,
-      avance: p.resnet.acc / 0.8,
+      nota: `F1 ${dec(p.imagen.f1)} · de ${pct(ITERACIONES[0].imagen.acc)} en la it. 1`,
+      avance: p.imagen.acc / 0.8,
     },
     {
-      titulo: "OE2 · Texto (transformer)",
+      titulo: "OE2 · Texto (multilingual-E5)",
       icono: Type,
       estado: p.beto.f1 >= 0.85 && p.beto.f1 > p.tfidf.f1 ? "cumple" : "no",
       valor: `F1 ${dec(p.beto.f1)}`,
@@ -108,9 +108,9 @@ export function ResumenObjetivos() {
 
 const SERIES = [
   { clave: "fusion", nombre: "Fusión (F1)", color: "#4f46e5" },
-  { clave: "beto", nombre: "Texto transformer (F1)", color: "#0ea5e9" },
+  { clave: "beto", nombre: "Texto: BETO → E5 (F1)", color: "#0ea5e9" },
   { clave: "tfidf", nombre: "TF-IDF (F1)", color: "#94a3b8" },
-  { clave: "resnet", nombre: "ResNet-50 (F1)", color: "#f59e0b" },
+  { clave: "imagen", nombre: "Imagen (F1)", color: "#f59e0b" },
 ] as const;
 
 function EvolucionIteraciones() {

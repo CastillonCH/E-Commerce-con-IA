@@ -43,6 +43,7 @@ const OE1: MetaObjetivo = {
 export const METAS: Record<string, MetaObjetivo> = {
   "cu1-resnet50-v1": OE1,
   "cu1-efficientnet-b0-v1": OE1,
+  "cu1-siglip-v1": OE1,
   "cu2-beto-v1": {
     etiqueta: "OE2: F1-macro ≥ 0,85 y mayor que TF-IDF",
     cumple: (m, todos) => {
@@ -54,6 +55,6 @@ export const METAS: Record<string, MetaObjetivo> = {
 };
 
 export const SIN_META: Record<string, string> = {
-  "cu2-tfidf-logreg-v1": "Línea base que el modelo transformer de texto debe superar (sin meta propia)",
+  "cu2-tfidf-logreg-v1": "Línea base que el modelo de texto (multilingual-E5) debe superar (sin meta propia)",
   "cu3-fusion-multimodal-v1": "Sin meta propia: es la sugerencia que usa la tienda",
 };

@@ -43,12 +43,14 @@ CATEGORIAS: list[str] = [
 # coincidir letra por letra con los sembrados en db/novastore_postgresql.sql.
 CODIGO_CU1_RESNET50 = "cu1-resnet50-v1"
 CODIGO_CU1_EFFICIENTNET = "cu1-efficientnet-b0-v1"
+CODIGO_CU1_SIGLIP = "cu1-siglip-v1"
 CODIGO_CU2_BETO = "cu2-beto-v1"
 CODIGO_CU2_TFIDF = "cu2-tfidf-logreg-v1"
 
 DIMENSION_EMBEDDING = {
     CODIGO_CU1_RESNET50: 2048,
     CODIGO_CU1_EFFICIENTNET: 1280,
+    CODIGO_CU1_SIGLIP: 768,
     CODIGO_CU2_BETO: 768,
 }
 

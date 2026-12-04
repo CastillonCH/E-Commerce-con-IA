@@ -115,7 +115,7 @@ def normalizar(m: np.ndarray) -> np.ndarray:
 def embeddings_de(registro, cargador_imagen, cargador_texto, items: list[dict]) -> dict[str, np.ndarray]:
     salida = {m: [] for m in MODELOS}
     for n, item in enumerate(items, start=1):
-        for codigo in MODELOS[:2]:
+        for codigo in MODELOS[:-1]:
             salida[codigo].append(cargador_imagen.embedding(registro.modelos_imagen[codigo], item["foto"]))
         salida["cu2-beto-v1"].append(cargador_texto.embedding_beto(registro.modelo_beto, item["titulo"], item["descripcion"]))
         if n % 200 == 0:
@@ -171,12 +171,14 @@ def armar_conjunto(nombre: str, registro, cargador_imagen, cargador_texto) -> di
 
 def reglas(sims: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
     """Puntaje por par (consulta, producto del catálogo) según cada regla."""
-    r, e, t = sims["cu1-resnet50-v1"], sims["cu1-efficientnet-b0-v1"], sims["cu2-beto-v1"]
-    imagen = (r + e) / 2
+    # Iteración 9: los modelos de imagen son los que cargue ai-service.
+    imagenes = [sims[m] for m in MODELOS[:-1]]
+    t = sims["cu2-beto-v1"]
+    imagen = np.mean(imagenes, axis=0)
     return {
-        # Regla actual de la tienda: avisa si CUALQUIER modelo pasa el umbral.
-        "cualquiera (actual)": np.maximum(np.maximum(r, e), t),
-        "promedio de los 3": (r + e + t) / 3,
+        # Regla anterior: avisa si CUALQUIER modelo pasa el umbral.
+        "cualquiera (actual)": np.max([*imagenes, t], axis=0),
+        "promedio de los 3": np.mean([*imagenes, t], axis=0),
         "imagen y texto (mínimo)": np.minimum(imagen, t),
         "solo imagen": imagen,
         "solo texto (BETO)": t,
@@ -218,6 +220,8 @@ def main() -> None:
     registro = app.state.registro
     if registro.modo != "real" or not registro.modelo_beto:
         raise SystemExit("ai-service no tiene los modelos reales cargados.")
+    global MODELOS
+    MODELOS = [*registro.modelos_imagen.keys(), "cu2-beto-v1"]  # promedio = todos los modelos cargados
     SALIDA.mkdir(parents=True, exist_ok=True)
 
     conjuntos = {n: armar_conjunto(n, registro, cargador_imagen, cargador_texto) for n in ("val", "test")}

@@ -1,6 +1,6 @@
 // Historial de las iteraciones de entrenamiento (CRISP-DM), medido siempre
 // en el conjunto de PRUEBA. Fuentes: ml/modelos*/**/metricas.json (it. 2 a
-// 8), resultados de la it. 1 y ml/modelos/duplicados/resumen_duplicados.json.
+// 9), resultados de la it. 1 y ml/modelos/duplicados/resumen_duplicados.json.
 // Validación y prueba son los mismos 980/981 productos desde la it. 2.
 
 export interface Iteracion {
@@ -16,9 +16,11 @@ export interface Iteracion {
   tfidf: { acc: number; f1: number };
   fusion: { acc: number; f1: number };
   duplicadosPrecision?: number;
+  // Modelo de imagen principal (el que mide OE1). Hasta la it. 8 es ResNet-50.
+  imagen?: { nombre: string; acc: number; f1: number };
 }
 
-export const ITERACIONES: Iteracion[] = [
+const BASE: Iteracion[] = [
   {
     numero: 1, nombre: "It. 1", descripcion: "Solo Shopify, entrenamiento inicial", entrenamiento: 2054,
     resnet: { acc: 0.662, f1: 0.642 }, efficientnet: { acc: 0.592, f1: 0.471 }, beto: { acc: 0.61, f1: 0.362 },
@@ -55,14 +57,25 @@ export const ITERACIONES: Iteracion[] = [
     tfidf: { acc: 0.862, f1: 0.857 }, fusion: { acc: 0.888, f1: 0.876 }, duplicadosPrecision: 0.933,
   },
   {
-    numero: 8, nombre: "It. 8", descripcion: "Modelo de texto multilingual-E5 en lugar de BETO", entrenamiento: 20283, enProduccion: true,
+    numero: 8, nombre: "It. 8", descripcion: "Modelo de texto multilingual-E5 en lugar de BETO", entrenamiento: 20283,
     resnet: { acc: 0.735, f1: 0.705 }, efficientnet: { acc: 0.742, f1: 0.709 }, beto: { acc: 0.874, f1: 0.863 },
     tfidf: { acc: 0.862, f1: 0.857 }, fusion: { acc: 0.899, f1: 0.889 }, duplicadosPrecision: 0.93,
   },
+  {
+    numero: 9, nombre: "It. 9", descripcion: "Modelo de imagen SigLIP 2 y +18 000 fotos del equipo", entrenamiento: 38343, enProduccion: true,
+    resnet: { acc: 0.735, f1: 0.705 }, efficientnet: { acc: 0.742, f1: 0.709 }, beto: { acc: 0.874, f1: 0.863 },
+    tfidf: { acc: 0.862, f1: 0.857 }, fusion: { acc: 0.914, f1: 0.908 }, duplicadosPrecision: 0.919,
+    imagen: { nombre: "SigLIP 2", acc: 0.879, f1: 0.866 },
+  },
 ];
+
+export const ITERACIONES = BASE.map((i) => ({
+  ...i,
+  imagen: i.imagen ?? { nombre: "ResNet-50", acc: i.resnet.acc, f1: i.resnet.f1 },
+}));
 
 export const EN_PRODUCCION = ITERACIONES.find((i) => i.enProduccion)!;
 
-// Objetivo general: aceptación automática por confianza (diagnóstico it. 8,
+// Objetivo general: aceptación automática por confianza (diagnóstico it. 9,
 // ml/modelos/diagnostico/por_confianza.csv, 980 productos de prueba).
-export const AUTOPUBLICACION = { umbral: 0.7, cobertura: 0.626, error: 0.0163 };
+export const AUTOPUBLICACION = { umbral: 0.7, cobertura: 0.591, error: 0.0138 };

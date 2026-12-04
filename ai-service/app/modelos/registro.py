@@ -36,6 +36,7 @@ logger = logging.getLogger("novastore_ia")
 ARQUITECTURA_POR_CODIGO = {
     "cu1-resnet50-v1": "resnet50",
     "cu1-efficientnet-b0-v1": "efficientnet_b0",
+    "cu1-siglip-v1": "timm",
 }
 
 

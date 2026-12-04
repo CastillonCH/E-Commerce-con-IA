@@ -45,6 +45,31 @@ class ModeloImagen:
     tta: bool = False
 
 
+class _CaracteristicasTimm(nn.Module):
+    """Embedding de un modelo timm: la salida justo antes de la cabeza."""
+
+    def __init__(self, modelo: nn.Module):
+        super().__init__()
+        self.modelo = modelo
+
+    def forward(self, x):
+        return self.modelo.forward_head(self.modelo.forward_features(x), pre_logits=True)
+
+
+def _transform_timm(estado: dict) -> transforms.Compose:
+    # Misma receta que timm.data.create_transform en evaluación (ml/entrenar_cu1_siglip.py).
+    tamano = int(estado.get("tamano_imagen", 224))
+    interpolacion = {"bicubic": transforms.InterpolationMode.BICUBIC}.get(estado.get("interpolacion"), transforms.InterpolationMode.BILINEAR)
+    return transforms.Compose(
+        [
+            transforms.Resize(int(tamano / float(estado.get("crop_pct", 1.0))), interpolation=interpolacion),
+            transforms.CenterCrop(tamano),
+            transforms.ToTensor(),
+            transforms.Normalize(mean=estado["media"], std=estado["desviacion"]),
+        ]
+    )
+
+
 def _construir_arquitectura(arquitectura: str, num_clases: int) -> nn.Module:
     if arquitectura == "resnet50":
         modelo = models.resnet50(weights=None)
@@ -64,6 +89,17 @@ def cargar(ruta_checkpoint, codigo: str, arquitectura: str) -> ModeloImagen:
     estado = torch.load(ruta_checkpoint, map_location="cpu", weights_only=True)
     clases: list[str] = list(estado["clases"])
     validar_clases(clases, f"{codigo} ({ruta_checkpoint})")
+    if arquitectura == "timm":
+        # Iteración 9: SigLIP 2. La red se arma vacía (pretrained=False) y los
+        # pesos vienen del checkpoint, igual que con torchvision.
+        import timm
+
+        modelo = timm.create_model(estado["timm_nombre"], pretrained=False, num_classes=len(clases))
+        modelo.load_state_dict(estado["modelo"])
+        modelo.eval()
+        return ModeloImagen(codigo=codigo, arquitectura=estado["timm_nombre"], modelo=modelo, clases=clases,
+                            extractor_embedding=_CaracteristicasTimm(modelo), transform=_transform_timm(estado),
+                            tta=bool(estado.get("tta", False)))
     modelo = _construir_arquitectura(arquitectura, len(clases))
     modelo.load_state_dict(estado["modelo"])
     modelo.eval()

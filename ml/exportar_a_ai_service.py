@@ -23,6 +23,7 @@ DESTINO_POR_DEFECTO = CARPETA_ML.parent / "ai-service" / "models"
 ARCHIVOS = {
     "cu1-resnet50-v1": ["modelo.pt", "metricas.json"],
     "cu1-efficientnet-b0-v1": ["modelo.pt", "metricas.json"],
+    "cu1-siglip-v1": ["modelo.pt", "metricas.json"],
     "cu2-tfidf-logreg-v1": ["pipeline.joblib", "metricas.json"],
     "cu2-beto-v1": None,  # carpeta de save_pretrained completa (menos lo que no sirve para servir)
 }

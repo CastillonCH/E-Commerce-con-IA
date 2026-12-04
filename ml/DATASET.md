@@ -292,3 +292,31 @@ automática con confianza >= 0,70: 62,6 % de las fichas con 1,6 % de
 error. Se recalcularon los embeddings de los productos de la tienda
 (`ml/it4_trabajo/reembeber.py`, carpeta de trabajo local).
 
+## Iteración 9: modelo de imagen SigLIP 2 y fotos del equipo
+
+`ml/preparar_iteracion9.py` agrega al entrenamiento de la iteración 7 el
+zip "dataset_retail_real" del equipo (≈20 800 fotos ya ordenadas en las 21
+categorías: Open Images V7, ABO, Fashion Product Images y fotos de LEGO y
+Hot Wheels de Roboflow). Como ABO y Fashion Product Images también son
+fuentes de validación y prueba, se descartaron 3 803 fotos casi idénticas
+(dHash <= 6) a alguna de esas particiones; quedaron 18 060 (entrenamiento
+de imagen: 38 343). El otro zip ("FotosReales", SKU110K) no sirve: son
+fotos de anaqueles con una sola etiqueta genérica.
+
+Antes de entrenar se compararon, con una sonda lineal sobre 300 fotos por
+clase (`it4_trabajo/sondeo_backbones.py`), varios codificadores de
+imagen: ResNet-50 SWSL 0,712 de F1 en validación, ResNet-50 CLIP 0,723,
+ConvNeXt DINOv3 0,765 (tiny) y 0,803 (base), ViT CLIP 0,776, SigLIP 0,852
+y **SigLIP 2 ViT-B/16 0,864**. `ml/entrenar_cu1_siglip.py` deja congelado
+SigLIP 2 y entrena solo la cabeza lineal de 21 clases (foto + espejo), con
+la configuración elegida en validación.
+
+Resultado: SigLIP 2 llega a F1 0,865 en validación y, en prueba, a 87,9 %
+de exactitud y F1 0,866: **se cumple la meta de imagen** (80 % y 0,75).
+La fusión que mejor sale en validación promedia los tres modelos de imagen
+(ResNet-50, EfficientNet-B0 y SigLIP 2; peso de imagen 0,70) con
+multilingual-E5: F1 val 0,922 y, en prueba, 91,4 % y F1 0,908 (antes
+89,9 % y 0,889). Duplicados con el promedio de los cuatro modelos, umbral
+0,86: 91,9 % de precisión y 83,7 % de recuperación en prueba. Publicación
+automática con confianza >= 0,70: 59,1 % de las fichas con 1,4 % de error.
+
