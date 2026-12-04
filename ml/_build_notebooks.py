@@ -185,7 +185,7 @@ def construir_01():
     md(nb, """\
 # 01 — CU2 baseline: TF-IDF + Regresión logística
 
-Modelo simple de referencia para texto. La meta del T1 (OE2) es que BETO
+Modelo simple de referencia para texto. La meta del OE2 es que BETO
 (notebook 02) **supere** a este baseline, no solo que llegue a F1-macro ≥
 0,85 — por eso el baseline sigue siendo una regresión logística, pero
 bien hecha: TF-IDF de palabras (1-2 gramas) y de caracteres (2-5 gramas),

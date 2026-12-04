@@ -3,7 +3,7 @@
 Microservicio FastAPI que clasifica productos por imagen (CU1) y por
 texto (CU2), fusiona ambas señales en una sola predicción, y expone los
 embeddings que usa CU5 (detección de duplicados). Es el "Módulo de IA
-(PyTorch + Hugging Face)" de la plataforma del T1 — el único punto de
+(PyTorch + Hugging Face)" de la plataforma — el único punto de
 todo el proyecto que sigue siendo un servicio Python aparte de Next.js.
 
 No entrena nada: los modelos se entrenan en Google Colab

@@ -1,6 +1,6 @@
 """CU2 — baseline TF-IDF + Regresión logística (cu2-tfidf-logreg-v1).
 
-Sigue siendo una regresión logística (es el baseline que nombra el T1 y
+Sigue siendo una regresión logística (es el baseline que nombra el informe y
 contra el que BETO tiene que ganar), pero con mejoras estándar:
   - TF-IDF sublineal de palabras (1-2 gramas) + de caracteres (2-5 gramas):
     los n-gramas de caracteres aguantan errores de tipeo, plurales y

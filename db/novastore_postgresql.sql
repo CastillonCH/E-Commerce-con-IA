@@ -145,7 +145,7 @@ CREATE TRIGGER trg_usuarios_ultimo_admin
     BEFORE UPDATE OF rol, activo OR DELETE ON usuarios
     FOR EACH ROW EXECUTE FUNCTION fn_usuarios_ultimo_admin();
 
--- Departamentos: nivel 1 de la taxonomía (Tabla 2 del T1).
+-- Departamentos: nivel 1 de la taxonomía (Tabla 2 del informe).
 CREATE TABLE departamentos (
     id      smallint    PRIMARY KEY,
     nombre  varchar(40) NOT NULL UNIQUE,
@@ -817,7 +817,7 @@ SELECT (SELECT count(*) FROM productos WHERE estado = 'publicado')              
            AND creado_en >= date_trunc('month', now()))::float8                       AS ventas_mes,
        (SELECT count(*) FROM productos WHERE estado = 'pendiente_revision')           AS fichas_por_revisar;
 
--- Métricas del objetivo general (Tabla 10 del T1) a partir de lo que ocurre
+-- Métricas del objetivo general (Tabla 10 del informe) a partir de lo que ocurre
 -- en producción: % de sugerencias corregidas y tiempo de revisión por ficha.
 CREATE VIEW v_metricas_clasificacion AS
 SELECT m.codigo                                              AS modelo,
@@ -1076,7 +1076,7 @@ SET search_path = novastore, public;
 BEGIN;
 
 -- -----------------------------------------------------------------------------
--- 1. Taxonomía (Tabla 2 del T1): 7 departamentos × 3 categorías = 21 clases
+-- 1. Taxonomía (Tabla 2 del informe): 7 departamentos × 3 categorías = 21 clases
 -- -----------------------------------------------------------------------------
 INSERT INTO departamentos (id, nombre, slug, orden) VALUES
     (1, 'Electrónica',  'electronica',  1),
@@ -1249,7 +1249,7 @@ SELECT p.id, d.imagen, true, 0
   JOIN productos p ON p.sku = 'NS-' || lpad(d.n::text, 5, '0');
 
 -- -----------------------------------------------------------------------------
--- 6. Modelos de IA planificados en el T1 (sin métricas: se llenan al entrenar)
+-- 6. Modelos de IA planificados al inicio del proyecto (sin métricas: se llenan al entrenar)
 -- -----------------------------------------------------------------------------
 INSERT INTO modelos_ia (codigo, caso_uso, tipo, arquitectura, dimension_embedding, num_clases, hiperparametros, estado) VALUES
     ('cu1-resnet50-v1',        'CU1', 'imagen', 'ResNet-50 (ImageNet) + fine-tuning',        2048, 21,

@@ -28,7 +28,7 @@ CLASES: list[str] = list(CATEGORIAS)
 LABEL2ID: dict[str, int] = {c: i for i, c in enumerate(CLASES)}
 SEMILLA = 42
 
-# Metas del T1, siempre medidas sobre el conjunto de PRUEBA.
+# Metas del proyecto, siempre medidas sobre el conjunto de PRUEBA.
 META_CU1 = {"accuracy": 0.80, "f1_macro": 0.75}
 META_CU2 = {"f1_macro": 0.85}
 
