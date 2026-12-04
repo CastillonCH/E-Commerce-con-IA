@@ -68,7 +68,15 @@ class Settings(BaseSettings):
     ai_api_key: str | None = None
     # 0,65: elegido en validación por ml/evaluar_fusion.py (iteración 3).
     peso_fusion_imagen: float = 0.65
+    # Iteración 9: modelos de imagen que entran a la fusión (separados por
+    # coma). Vacío = todos los cargados. Los demás siguen dando embeddings
+    # para detectar duplicados.
+    modelos_fusion_imagen: str = ""
     port: int = 8000
+
+    def usa_en_fusion(self, codigo: str) -> bool:
+        lista = [c.strip() for c in self.modelos_fusion_imagen.split(",") if c.strip()]
+        return not lista or codigo in lista
 
 
 settings = Settings()

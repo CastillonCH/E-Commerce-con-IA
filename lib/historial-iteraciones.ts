@@ -64,7 +64,7 @@ const BASE: Iteracion[] = [
   {
     numero: 9, nombre: "It. 9", descripcion: "Modelo de imagen SigLIP 2 y +18 000 fotos del equipo", entrenamiento: 38343, enProduccion: true,
     resnet: { acc: 0.735, f1: 0.705 }, efficientnet: { acc: 0.742, f1: 0.709 }, beto: { acc: 0.874, f1: 0.863 },
-    tfidf: { acc: 0.862, f1: 0.857 }, fusion: { acc: 0.914, f1: 0.908 }, duplicadosPrecision: 0.919,
+    tfidf: { acc: 0.862, f1: 0.857 }, fusion: { acc: 0.922, f1: 0.912 }, duplicadosPrecision: 0.919,
     imagen: { nombre: "SigLIP 2", acc: 0.879, f1: 0.866 },
   },
 ];
@@ -78,4 +78,4 @@ export const EN_PRODUCCION = ITERACIONES.find((i) => i.enProduccion)!;
 
 // Objetivo general: aceptación automática por confianza (diagnóstico it. 9,
 // ml/modelos/diagnostico/por_confianza.csv, 980 productos de prueba).
-export const AUTOPUBLICACION = { umbral: 0.7, cobertura: 0.591, error: 0.0138 };
+export const AUTOPUBLICACION = { umbral: 0.8, cobertura: 0.604, error: 0.0068 };

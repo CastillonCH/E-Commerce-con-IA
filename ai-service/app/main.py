@@ -104,7 +104,8 @@ def crear_app(models_dir: Path | None = None) -> FastAPI:
                 continue
             _agregar_por_modelo(por_modelo, codigo, "imagen", vector)
             embeddings.append(EmbeddingSalida(codigo_modelo=codigo, fuente="imagen", vector=cargador_imagen.embedding(modelo_imagen, imagen_bytes)))
-            distribuciones_imagen.append(vector)
+            if settings.usa_en_fusion(codigo):
+                distribuciones_imagen.append(vector)
 
         if registro.modelo_beto:
             distribucion_texto = cargador_texto.distribucion_beto(registro.modelo_beto, titulo, descripcion)

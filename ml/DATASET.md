@@ -320,3 +320,19 @@ multilingual-E5: F1 val 0,922 y, en prueba, 91,4 % y F1 0,908 (antes
 0,86: 91,9 % de precisión y 83,7 % de recuperación en prueba. Publicación
 automática con confianza >= 0,70: 59,1 % de las fichas con 1,4 % de error.
 
+### Ajuste de la regla de confianza (iteración 9)
+
+Para bajar el error y a la vez publicar solas más fichas, se compararon en
+VALIDACIÓN distintas combinaciones de la fusión por su curva
+cobertura/error (`it4_trabajo/calibrar_confianza.py` y `calibrar2.py`).
+La que mejora las dos cosas sin bajar la exactitud es: **solo SigLIP 2 +
+multilingual-E5 en la fusión** (peso de imagen 0,55; `MODELOS_FUSION_IMAGEN`
+en ai-service/.env) y **publicación automática con confianza >= 0,80**. En
+validación: 65,1 % de fichas con 1,41 % de error (antes 61,6 % y 1,49 %),
+misma exactitud (91,4 %). En prueba: fusión 92,2 % y F1 0,912; se
+publican solas el 60,4 % de las fichas con 0,68 % de error (antes 59,1 % y
+1,38 %). ResNet-50 y EfficientNet-B0 siguen cargados solo para los
+embeddings de duplicados: con los cuatro modelos el umbral 0,86 da 91,9 %
+de precisión y 83,7 % de recuperación, frente a 94,1 % y 53 % usando solo
+SigLIP 2 y E5.
+
