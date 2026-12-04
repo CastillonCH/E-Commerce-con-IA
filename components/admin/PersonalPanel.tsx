@@ -28,7 +28,11 @@ const ETIQUETA_MODO: Record<ModoCarga, string> = {
 
 function fecha(iso: string | null): string {
   if (!iso) return "Nunca";
-  return new Date(iso).toLocaleString("es-PE", { dateStyle: "medium", timeStyle: "short" });
+  // Formato fijo (hora de Lima): toLocaleString daba un texto distinto en el
+  // servidor y en el navegador ("p. m." / "p.m.") y rompía la hidratación.
+  const d = new Date(new Date(iso).getTime() - 5 * 3600 * 1000);
+  const dos = (n: number) => String(n).padStart(2, "0");
+  return `${dos(d.getUTCDate())}/${dos(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} ${dos(d.getUTCHours())}:${dos(d.getUTCMinutes())}`;
 }
 
 export function PersonalPanel({

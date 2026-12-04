@@ -1,12 +1,12 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, Bot, Sparkles } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 
 export function HeroSection() {
   return (
     <section className="relative overflow-hidden bg-gradient-to-br from-blue-50 via-white to-indigo-50">
-      <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-indigo-200/40 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-32 right-1/3 h-80 w-80 rounded-full bg-blue-200/40 blur-3xl" />
+      <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-indigo-200/40 blur-3xl dark:bg-indigo-500/10" />
+      <div className="pointer-events-none absolute -bottom-32 right-1/3 h-80 w-80 rounded-full bg-blue-200/40 blur-3xl dark:bg-blue-500/5" />
       <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-2 lg:py-24">
         <div className="flex flex-col items-start gap-3">
           <p className="inline-flex animate-[fade-up_0.5s_ease-out_backwards] items-center gap-1.5 rounded-full border border-indigo-200 bg-white/80 px-3 py-1 text-xs font-semibold text-indigo-700 shadow-sm backdrop-blur">
@@ -43,7 +43,7 @@ export function HeroSection() {
         </div>
 
         <div className="relative mx-auto w-full max-w-md animate-[fade-up_0.6s_ease-out_0.1s_backwards] lg:max-w-lg">
-          <div className="absolute inset-8 -z-10 rounded-full bg-gradient-to-br from-blue-100 to-orange-50 blur-2xl" />
+          <div className="absolute inset-8 -z-10 rounded-full bg-gradient-to-br from-blue-100 to-orange-50 blur-2xl dark:from-indigo-500/15 dark:to-transparent" />
           <div className="relative aspect-square animate-[float_5s_ease-in-out_infinite]">
             <div className="relative h-full w-full overflow-hidden rounded-full bg-slate-100 shadow-2xl">
               <Image
@@ -59,15 +59,6 @@ export function HeroSection() {
           <div className="absolute -bottom-2 -left-2 animate-[pop-in_0.4s_ease-out_0.5s_backwards] rounded-2xl bg-white px-4 py-3 shadow-xl ring-1 ring-slate-100">
             <p className="text-xs font-medium text-slate-500">Hasta</p>
             <p className="text-2xl font-extrabold text-brand">40% OFF</p>
-          </div>
-          <div className="absolute -right-2 top-6 flex animate-[pop-in_0.4s_ease-out_0.7s_backwards] items-center gap-2 rounded-2xl bg-white px-3.5 py-2.5 shadow-xl ring-1 ring-slate-100">
-            <span className="rounded-xl bg-gradient-to-br from-brand to-indigo-600 p-2 text-[#fff]">
-              <Bot className="h-4 w-4" />
-            </span>
-            <div>
-              <p className="text-[11px] font-medium text-slate-500">Asistente con IA</p>
-              <p className="text-sm font-bold text-slate-900">Busca por foto</p>
-            </div>
           </div>
         </div>
       </div>
