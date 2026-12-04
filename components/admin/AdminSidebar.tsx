@@ -173,7 +173,7 @@ export function AdminSidebar({ session }: { session: Session }) {
                         aria-current={isActive ? "page" : undefined}
                         className={cn(
                           "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                          isActive ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100",
+                          isActive ? "bg-gradient-to-r from-[#1428a0] to-indigo-600 text-[#fff] shadow-md shadow-indigo-500/20" : "text-slate-600 hover:bg-slate-100",
                         )}
                       >
                         <Icon className="h-4 w-4" />

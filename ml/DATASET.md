@@ -190,3 +190,62 @@ el baseline viejo reproducido sobre la partición nueva.
 `transformers` 5.x eliminó el pipeline de traducción y además genera
 conflictos con `datasets`. No actualices estas dos librerías sueltas sin
 volver a probar `preparar_dataset.py`.
+
+## Iteración 4: datos nuevos para las clases pequeñas (Amazon Reviews 2023)
+
+`ml/preparar_iteracion4.py` agrega productos REALES (no repeticiones) a
+las seis categorías más pequeñas, solo en entrenamiento. Validación (980)
+y prueba (981) son exactamente las de las iteraciones 2 y 3.
+
+- **Fuente:** metadatos de productos de Amazon Reviews 2023 (McAuley Lab,
+  UCSD; `McAuley-Lab/Amazon-Reviews-2023` en Hugging Face), uso académico.
+  Se leen por streaming y solo se baja la foto principal de los elegidos.
+- **Mapeo por la ruta de categorías de Amazon** (`REGLAS` en el script):
+  Laptops/Desktops → Laptops y computadoras; balones de fútbol, básquet,
+  vóley, fútbol americano, rugby y béisbol → Balones; Building Sets →
+  Bloques de construcción; Plush Figures / Teddy Bears / Plush Puppets →
+  Peluches; Vehicles y autos/camiones a control remoto → Vehículos de
+  juguete; Household Cleaning, Cleaning Tools y Dishwashing → Limpieza
+  del hogar (lavandería no).
+- **Agregados:** 250 por clase (150 en Limpieza), 1 400 en total; texto
+  traducido al español con el mismo traductor del resto del dataset.
+- **Anti-fuga:** se descartan títulos iguales o parecidos (Jaccard >= 0,5)
+  a validación/prueba y fotos casi idénticas (dHash <= 6), porque Amazon
+  y ABO comparten catálogo. Ver `datos_it4/reporte_it4.json`.
+
+Resultado (mismos 981 de prueba): BETO y TF-IDF mejoraron con los datos
+nuevos; las redes de imagen no (su fine-tuning no superó a la sonda
+lineal en validación), así que en producción quedan ResNet-50 y
+EfficientNet-B0 de la iteración 3 con BETO y TF-IDF de la iteración 4,
+combinación elegida en VALIDACIÓN (F1-macro de la fusión 0,865).
+
+## Iteración 5: datos nuevos para las 21 categorías
+
+`ml/preparar_iteracion5.py` parte del entrenamiento de la iteración 4 y
+agrega, con la misma fuente y los mismos controles anti-fuga, 200
+productos nuevos a cada una de las 15 categorías que no habían recibido
+datos y 100 más a cada una de las 6 pequeñas (3 600 en total; el
+entrenamiento pasa de 5 973 a 9 573). Validación y prueba sin cambios.
+
+Resultado: BETO (F1 de prueba 0,820) y TF-IDF (0,857) vuelven a mejorar;
+ResNet-50 y EfficientNet-B0 reentrenados (también con LR más bajo y más
+paciencia) siguen sin superar en validación a los de la iteración 3. En
+producción: imagen de la iteración 3 + texto de la iteración 5, peso de
+imagen 0,60 elegido en validación (F1-macro de la fusión en validación
+0,872; en prueba 87,8 % y 0,863).
+
+## Iteración 6 (no publicada)
+
+Se agregaron 300 productos más por categoría (6 300; entrenamiento de
+15 873) y se probó, para imagen, seguir entrenando desde el modelo de la
+iteración 3 con fotos de 288 px y doble lectura (foto + espejo); estas
+opciones quedaron en `entrenar_cu1.py` (`--inicial`, `--tamano`, `--tta`)
+y el microservicio las respeta si el checkpoint las trae.
+
+Resultado: las mejoras en validación fueron mínimas (ResNet-50 F1 val
+0,753 frente a 0,737; BETO 0,820 frente a 0,812) y en prueba los modelos
+quedaron igual o peor (ResNet-50 74,1 %; BETO F1 0,807). La fusión con
+todos los modelos elegidos por validación dio F1 val 0,868, por debajo de
+la iteración 5 (0,872), así que **producción sigue con la iteración 5**.
+Conclusión: con esta fuente de datos se alcanzó el techo; más datos del
+mismo tipo ya no mejoran los modelos.

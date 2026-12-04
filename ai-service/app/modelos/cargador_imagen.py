@@ -17,14 +17,19 @@ from torchvision import models, transforms
 from app.esquemas import TopK
 from app.modelos.distribucion import a_taxonomia, resumir, validar_clases
 
-_TRANSFORM = transforms.Compose(
-    [
-        transforms.Resize(256),
-        transforms.CenterCrop(224),
-        transforms.ToTensor(),
-        transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
-    ]
-)
+def _transform(tamano: int = 224) -> transforms.Compose:
+    # Misma receta que ml/entrenar_cu1.py (transform_eval): proporción 256/224.
+    return transforms.Compose(
+        [
+            transforms.Resize(round(tamano * 256 / 224)),
+            transforms.CenterCrop(tamano),
+            transforms.ToTensor(),
+            transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
+        ]
+    )
+
+
+_TRANSFORM = _transform(224)
 
 
 @dataclass
@@ -34,6 +39,10 @@ class ModeloImagen:
     modelo: nn.Module
     clases: list[str]
     extractor_embedding: nn.Module
+    # Iteración 6: el checkpoint puede traer otro tamaño de entrada y la
+    # doble lectura (foto + espejo). Sin esos datos, se usa lo de antes.
+    transform: transforms.Compose = _TRANSFORM
+    tta: bool = False
 
 
 def _construir_arquitectura(arquitectura: str, num_clases: int) -> nn.Module:
@@ -59,7 +68,9 @@ def cargar(ruta_checkpoint, codigo: str, arquitectura: str) -> ModeloImagen:
     modelo.load_state_dict(estado["modelo"])
     modelo.eval()
     extractor = nn.Sequential(*list(modelo.children())[:-1])
-    return ModeloImagen(codigo=codigo, arquitectura=arquitectura, modelo=modelo, clases=clases, extractor_embedding=extractor)
+    tamano = int(estado.get("tamano_imagen", 224))
+    return ModeloImagen(codigo=codigo, arquitectura=arquitectura, modelo=modelo, clases=clases, extractor_embedding=extractor,
+                        transform=_transform(tamano), tta=bool(estado.get("tta", False)))
 
 
 def _decodificar(imagen_bytes: bytes) -> Image.Image:
@@ -68,9 +79,12 @@ def _decodificar(imagen_bytes: bytes) -> Image.Image:
 
 def distribucion(modelo_imagen: ModeloImagen, imagen_bytes: bytes) -> list[float]:
     """Las 21 probabilidades en el orden de la taxonomía (indice_clase)."""
-    entrada = _TRANSFORM(_decodificar(imagen_bytes)).unsqueeze(0)
+    entrada = modelo_imagen.transform(_decodificar(imagen_bytes)).unsqueeze(0)
     with torch.no_grad():
-        probabilidades = torch.softmax(modelo_imagen.modelo(entrada), dim=1).squeeze(0).tolist()
+        probs = torch.softmax(modelo_imagen.modelo(entrada), dim=1)
+        if modelo_imagen.tta:
+            probs = (probs + torch.softmax(modelo_imagen.modelo(torch.flip(entrada, dims=[3])), dim=1)) / 2
+        probabilidades = probs.squeeze(0).tolist()
     return a_taxonomia(probabilidades, modelo_imagen.clases)
 
 
@@ -79,7 +93,7 @@ def clasificar(modelo_imagen: ModeloImagen, imagen_bytes: bytes, k: int = 5) -> 
 
 
 def embedding(modelo_imagen: ModeloImagen, imagen_bytes: bytes) -> list[float]:
-    entrada = _TRANSFORM(_decodificar(imagen_bytes)).unsqueeze(0)
+    entrada = modelo_imagen.transform(_decodificar(imagen_bytes)).unsqueeze(0)
     with torch.no_grad():
         salida = modelo_imagen.extractor_embedding(entrada)
     return salida.flatten(1).squeeze(0).tolist()

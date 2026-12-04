@@ -57,6 +57,11 @@ NORMALIZAR = transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224,
 # mide en validación/test es lo mismo que verá el servicio en producción.
 TRANSFORM_EVAL = transforms.Compose([transforms.Resize(256), transforms.CenterCrop(224), transforms.ToTensor(), NORMALIZAR])
 
+
+def transform_eval(tamano: int = 224):
+    """Igual que TRANSFORM_EVAL pero para otro tamaño (misma proporción 256/224)."""
+    return transforms.Compose([transforms.Resize(round(tamano * 256 / 224)), transforms.CenterCrop(tamano), transforms.ToTensor(), NORMALIZAR])
+
 CONFIG_ARQUITECTURA = {
     "resnet50": {"codigo": "cu1-resnet50-v1", "lr_backbone": 5e-5, "dim_embedding": 2048},
     "efficientnet_b0": {"codigo": "cu1-efficientnet-b0-v1", "lr_backbone": 1e-4, "dim_embedding": 1280},
@@ -81,6 +86,18 @@ class BajaResolucionAleatoria:
             return img
         pequena = img.resize((max(1, int(ancho * escala)), max(1, int(alto * escala))), Image.BILINEAR)
         return pequena.resize((ancho, alto), Image.BILINEAR)
+
+
+def transform_train(tamano: int = 224):
+    return transforms.Compose([
+        BajaResolucionAleatoria(),
+        transforms.RandomResizedCrop(tamano, scale=(0.35, 1.0)),
+        transforms.RandomHorizontalFlip(),
+        transforms.TrivialAugmentWide(),
+        transforms.ToTensor(),
+        NORMALIZAR,
+        transforms.RandomErasing(p=0.25),
+    ])
 
 
 TRANSFORM_TRAIN = transforms.Compose([
@@ -186,17 +203,25 @@ def entrenar_arquitectura(arquitectura: str, train, val, test, args, disp: str) 
             generator=torch.Generator().manual_seed(42),
         )
 
-    train_loader = cargador(train, TRANSFORM_TRAIN, True)
-    val_loader, test_loader = cargador(val, TRANSFORM_EVAL, False), cargador(test, TRANSFORM_EVAL, False)
-    sonda_loader = cargador(train, TRANSFORM_EVAL, False)
+    t_train, t_eval = transform_train(args.tamano), transform_eval(args.tamano)
+    train_loader = cargador(train, t_train, True)
+    val_loader, test_loader = cargador(val, t_eval, False), cargador(test, t_eval, False)
+    sonda_loader = cargador(train, t_eval, False)
 
     modelo = construir(arquitectura).to(disp)
+    desde_modelo = args.inicial is not None
+    if desde_modelo:
+        # Iteración 6: se sigue entrenando el modelo ya ajustado (no se
+        # parte de ImageNet), con LR baja; su cabeza ya está entrenada.
+        inicial = torch.load(args.inicial / codigo / "modelo.pt", map_location="cpu", weights_only=True)
+        modelo.load_state_dict(inicial["modelo"])
+        print(f"  [{arquitectura}] parte de {args.inicial / codigo / 'modelo.pt'}", flush=True)
     if usar_amp:
         modelo = modelo.to(memory_format=torch.channels_last)
     lr = args.lr_backbone or config["lr_backbone"]
     # Con sonda lineal la cabeza ya está entrenada: misma LR para toda la
     # red. Sin sonda (--sin-sonda) la cabeza parte al azar y va 10x.
-    mult_cabeza = 10 if args.sin_sonda else 1
+    mult_cabeza = 10 if (args.sin_sonda and not desde_modelo) else 1
     grupos = [
         {"params": [p for n, p in modelo.named_parameters() if not es_cabeza(n)], "lr": lr},
         {"params": [p for n, p in modelo.named_parameters() if es_cabeza(n)], "lr": lr * mult_cabeza},
@@ -222,8 +247,15 @@ def entrenar_arquitectura(arquitectura: str, train, val, test, args, disp: str) 
                     entradas = entradas.to(memory_format=torch.channels_last)
                 with torch.autocast(device_type="cuda", enabled=usar_amp):
                     logits = modelo(entradas).float()
-                perdida += nn.functional.cross_entropy(logits, etiquetas, reduction="sum").item()
-                probs.append(torch.softmax(logits, 1).cpu())
+                    if args.tta:
+                        # Doble lectura: la foto y su espejo; se promedian las probabilidades.
+                        p_doble = (torch.softmax(logits, 1) + torch.softmax(modelo(torch.flip(entradas, dims=[3])).float(), 1)) / 2
+                if args.tta:
+                    perdida += nn.functional.nll_loss(torch.log(p_doble + 1e-9), etiquetas, reduction="sum").item()
+                    probs.append(p_doble.cpu())
+                else:
+                    perdida += nn.functional.cross_entropy(logits, etiquetas, reduction="sum").item()
+                    probs.append(torch.softmax(logits, 1).cpu())
                 y_true.extend(etiquetas.cpu().tolist())
         p = torch.cat(probs).numpy()
         return metricas(y_true, p.argmax(1)), perdida / max(len(y_true), 1), p
@@ -238,6 +270,12 @@ def entrenar_arquitectura(arquitectura: str, train, val, test, args, disp: str) 
         escalador.load_state_dict(estado["escalador"])
         historia, mejor_f1, mejor_estado, sin_mejora = estado["historia"], estado["mejor_f1"], estado["mejor_estado"], estado["sin_mejora"]
         epoca_inicial = estado["epoca"] + 1
+    elif desde_modelo:
+        m_val, perdida_val, _ = evaluar(val_loader)
+        print(f"  [{arquitectura}] época 0 (modelo de partida) | val_loss={perdida_val:.4f} | val_acc={m_val['accuracy']:.4f} "
+              f"| val_f1={m_val['f1_macro']:.4f}", flush=True)
+        mejor_f1 = m_val["f1_macro"]
+        mejor_estado = {k: v.detach().cpu().clone() for k, v in modelo.state_dict().items()}
     elif not args.sin_sonda:
         inicio = time.time()
         ajustar_sonda_lineal(modelo, capa_cabeza(modelo, arquitectura), sonda_loader, val_loader, pesos, disp, usar_amp)
@@ -246,7 +284,7 @@ def entrenar_arquitectura(arquitectura: str, train, val, test, args, disp: str) 
               f"| val_f1={m_val['f1_macro']:.4f} | {time.time() - inicio:.0f}s", flush=True)
         mejor_f1 = m_val["f1_macro"]
         mejor_estado = {k: v.detach().cpu().clone() for k, v in modelo.state_dict().items()}
-        torch.save({"modelo": mejor_estado, "clases": CLASES, "arquitectura": arquitectura}, salida / "modelo.pt")
+        torch.save({"modelo": mejor_estado, "clases": CLASES, "arquitectura": arquitectura, "tamano_imagen": args.tamano, "tta": bool(args.tta)}, salida / "modelo.pt")
 
     for epoca in range(epoca_inicial, args.epocas + 1):
         if sin_mejora >= args.paciencia:
@@ -281,7 +319,7 @@ def entrenar_arquitectura(arquitectura: str, train, val, test, args, disp: str) 
             mejor_estado = {k: v.detach().cpu().clone() for k, v in modelo.state_dict().items()}
             # Checkpoint en disco en cada mejora: si se corta la luz o se
             # cierra la terminal, no se pierde lo mejor hasta ahí.
-            torch.save({"modelo": mejor_estado, "clases": CLASES, "arquitectura": arquitectura}, salida / "modelo.pt")
+            torch.save({"modelo": mejor_estado, "clases": CLASES, "arquitectura": arquitectura, "tamano_imagen": args.tamano, "tta": bool(args.tta)}, salida / "modelo.pt")
         else:
             sin_mejora += 1
         guardar_estado(salida, {
@@ -302,11 +340,13 @@ def entrenar_arquitectura(arquitectura: str, train, val, test, args, disp: str) 
     for fuente, valores in por_fuente.items():
         print(f"  {fuente:12} n={valores['n']:4} acc={valores['accuracy']:.4f} f1(clases presentes)={valores['f1_macro_clases_presentes']:.4f}")
 
-    torch.save({"modelo": mejor_estado, "clases": CLASES, "arquitectura": arquitectura}, salida / "modelo.pt")
+    torch.save({"modelo": mejor_estado, "clases": CLASES, "arquitectura": arquitectura, "tamano_imagen": args.tamano, "tta": bool(args.tta)}, salida / "modelo.pt")
     np.save(salida / "probs_val.npy", probs_val)
     np.save(salida / "probs_test.npy", probs_test)
     hiper = {"arquitectura": arquitectura, "lr_backbone": lr, "lr_cabeza": lr * mult_cabeza, "batch": args.batch,
-             "sonda_lineal_previa": not args.sin_sonda,
+             "sonda_lineal_previa": not args.sin_sonda and not desde_modelo,
+             "tamano_imagen": args.tamano, "tta_espejo": bool(args.tta),
+             "parte_de": str(args.inicial) if desde_modelo else "ImageNet",
              "epocas_max": args.epocas, "epocas_corridas": len(historia["epoca"]), "paciencia": args.paciencia,
              "label_smoothing": 0.1, "scheduler": "warmup 1 época + coseno", "weight_decay": 0.01,
              "augmentacion": "RandomResizedCrop(0.35-1)+Flip+TrivialAugmentWide+RandomErasing+baja resolución aleatoria"}
@@ -332,6 +372,10 @@ def main() -> None:
     parser.add_argument("--sin-sonda", action="store_true",
                         help="Sin la sonda lineal previa (fine-tuning directo con la cabeza al azar, como antes).")
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--tamano", type=int, default=224, help="Lado de la imagen de entrada (224 por defecto; 288 en la iteración 6).")
+    parser.add_argument("--tta", action="store_true", help="Clasifica la foto y su espejo y promedia (también en ai-service).")
+    parser.add_argument("--inicial", type=Path, default=None,
+                        help="Carpeta con modelos ya entrenados (<codigo>/modelo.pt) desde donde seguir entrenando.")
     parser.add_argument("--modo-rapido", action="store_true", help="Pocas imágenes y 1 época, solo para probar que corre.")
     parser.add_argument("--reanudar", action="store_true",
                         help="Si una corrida anterior se cortó, sigue desde la última época completa.")

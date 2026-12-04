@@ -243,6 +243,17 @@ export async function getAdminProductById(id: string): Promise<AdminProduct | nu
   return row ? toAdminProduct(row) : null;
 }
 
+// Cuántas fichas publicó la IA sola (confianza >= REVIEW_THRESHOLD y la
+// persona aceptó la sugerencia) frente al total clasificado por la IA.
+export async function contarPublicacionIA(): Promise<{ automaticas: number; clasificadas: number }> {
+  const fila = await queryOne<{ automaticas: number; clasificadas: number }>(
+    `SELECT count(*) FILTER (WHERE auto_publicado)::int AS automaticas,
+            count(*) FILTER (WHERE categoria_ia_id IS NOT NULL)::int AS clasificadas
+       FROM productos`,
+  );
+  return fila ?? { automaticas: 0, clasificadas: 0 };
+}
+
 export async function countProductsByEstado(): Promise<Record<ProductStatus, number>> {
   const rows = await query<{ estado: ProductStatus; total: number }>(
     `SELECT estado, count(*)::int AS total FROM productos GROUP BY estado`,
@@ -802,11 +813,13 @@ async function persistirPrediccionesYEmbeddings(
 // Regla (elegida con ml/evaluar_duplicados.py en VALIDACIÓN y medida en
 // PRUEBA con pares simulados): un producto es posible duplicado si el
 // PROMEDIO de la similitud coseno de los tres modelos (ResNet-50,
-// EfficientNet-B0 y BETO) llega a UMBRAL_DUPLICADO. Prueba: precisión
-// 93,4 % (meta OE3 >= 90 %), encuentra el 70 % de los duplicados.
-// La regla anterior ("cualquier modelo >= 0,90") daba 27 % de precisión:
+// EfficientNet-B0 y BETO) llega a UMBRAL_DUPLICADO. Iteración 5 (BETO
+// reentrenado): umbral 0,88 elegido en validación (93,4 %); en prueba,
+// precisión 94,9 % (meta OE3 >= 90 %) y encuentra el 56 % de los duplicados.
+// Con el BETO nuevo, 0,85 bajaba a 85 % en validación.
+// La regla anterior ("cualquier modelo >= 0,90") daba 16-27 % de precisión:
 // BETO pone cerca textos distintos y disparaba avisos falsos.
-export const UMBRAL_DUPLICADO = 0.85;
+export const UMBRAL_DUPLICADO = 0.88;
 // Vecinos por modelo que se consideran antes de promediar.
 const CANDIDATOS_POR_MODELO = 20;
 

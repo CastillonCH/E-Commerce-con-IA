@@ -19,6 +19,7 @@ import {
   type ResumenProceso,
 } from "@/lib/data/carga-repo";
 import { getServerEnv } from "@/lib/env.server";
+import { ResumenObjetivos } from "@/components/admin/ResumenObjetivos";
 import { cn } from "@/lib/utils";
 import { METAS_T1, NOMBRE_CONJUNTO, SIN_META, metricasDe, type MetricasConjunto } from "@/lib/metas-t1";
 
@@ -101,6 +102,8 @@ export default async function AdminModelosPage() {
           </p>
         </div>
       </div>
+
+      <ResumenObjetivos />
 
       {/* Tabla de modelos vs. metas del T1: validación y prueba por separado */}
       <section aria-labelledby="titulo-modelos">

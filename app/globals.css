@@ -75,6 +75,11 @@ html.dark {
   --color-blue-600: #60a5fa;
   --color-blue-700: #93c5fd;
 
+  --color-indigo-50: #161a3d;
+  --color-indigo-100: #1e2352;
+  --color-indigo-200: #2b3170;
+  --color-indigo-700: #a5b4fc;
+
   --color-sky-100: #0f2a3d;
   --color-sky-700: #7dd3fc;
 }

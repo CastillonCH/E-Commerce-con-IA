@@ -11,3 +11,6 @@ data/images/
 *.pt
 *.metricas.json
 metricas_comparacion.json
+
+# Respaldos locales de iteraciones anteriores (pesados, no van al repositorio)
+models_iteracion*/

@@ -27,14 +27,15 @@ test.describe("g. Navegación por teclado", () => {
     await expect(accountButton).toHaveAttribute("aria-expanded", "false");
   });
 
-  test("el asistente de ayuda mueve el foco al abrirse y lo devuelve al cerrarse con Escape", async ({ page }) => {
+  test("el asistente (chatbot) mueve el foco al abrirse y lo devuelve al cerrarse con Escape", async ({ page }) => {
     await page.goto("/");
     const toggle = page.getByRole("button", { name: "Abrir asistente virtual" });
     await toggle.click();
 
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Cerrar asistente" })).toBeFocused();
+    // Chatbot: el foco va directo a la caja de mensaje.
+    await expect(dialog.getByLabel("Escribe tu mensaje")).toBeFocused();
 
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();

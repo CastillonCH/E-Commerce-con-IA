@@ -1,5 +1,7 @@
 "use server";
 
+import { getServerEnv } from "@/lib/env.server";
+
 import { z } from "zod";
 import { canManageProducts, getSession } from "@/lib/auth";
 import { clasificarProducto } from "@/lib/ai-client";
@@ -75,6 +77,9 @@ export interface SugerirResult {
   confianza?: number;
   alternativas?: SugerenciaCategoria[];
   duplicados?: PosibleDuplicado[];
+  // Confianza desde la que la ficha se publica sola al aceptar la
+  // sugerencia (REVIEW_THRESHOLD); null si todo pasa por revisión.
+  umbralPublicacion?: number | null;
 }
 
 const sugerirSchema = z.object({
@@ -132,11 +137,13 @@ export async function sugerirCategoriaAction(input: unknown): Promise<SugerirRes
     }
   }
 
+  const { REVIEW_POLICY, REVIEW_THRESHOLD } = getServerEnv();
   return {
     disponible: true,
     modo: clasificacion.modo,
     sugerencia,
     confianza: clasificacion.resultado.confianza,
+    umbralPublicacion: REVIEW_POLICY === "umbral" ? REVIEW_THRESHOLD : null,
     alternativas,
     duplicados,
   };

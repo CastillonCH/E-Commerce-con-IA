@@ -13,7 +13,7 @@ export function ProductCard({ product }: { product: Product }) {
   const discount = discountPercent(product.precio, product.precioOriginal);
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition-all hover:-translate-y-0.5 hover:shadow-lg">
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-all duration-300 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-xl hover:shadow-indigo-500/10">
       <Link href={`/productos/${product.id}`} className="flex flex-1 flex-col">
         <div className="relative aspect-square w-full overflow-hidden bg-slate-100">
           <ProductImage
@@ -21,7 +21,7 @@ export function ProductCard({ product }: { product: Product }) {
             alt={product.nombre}
             fill
             sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-            className="object-cover transition-transform duration-300 group-hover:scale-105"
+            className="object-cover transition-transform duration-500 group-hover:scale-110"
           />
 
           <div className="absolute left-2 top-2 flex flex-col gap-1.5">

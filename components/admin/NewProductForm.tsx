@@ -7,7 +7,7 @@ import { useForm, Controller, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
-import { AlertTriangle, Loader2, Plus, Sparkles } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, Plus, ShieldCheck, Sparkles, UserCheck } from "lucide-react";
 import { DEPARTAMENTOS, CATEGORIAS_IA, type Departamento } from "@/lib/taxonomy";
 import {
   createProductAction,
@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/Button";
 import { FieldError, Input, Label, Select, Textarea } from "@/components/ui/Input";
 import { ImageDropzone } from "@/components/admin/ImageDropzone";
 import { AISuggestionPanel } from "@/components/admin/AISuggestionPanel";
+import { ConfianzaIA } from "@/components/admin/ConfianzaIA";
 import type { AIResultado, Proveedor } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -424,10 +425,22 @@ function SugerenciaIA({
   let contenido: ReactNode;
   if (consultando) {
     contenido = (
-      <p className="flex items-center gap-2 text-sm text-slate-600">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        La IA está analizando la foto y el texto…
-      </p>
+      <div className="flex items-center gap-4">
+        <div className="relative flex h-[88px] w-[88px] shrink-0 items-center justify-center">
+          <span className="absolute inset-0 animate-ping rounded-full bg-indigo-200 opacity-60" />
+          <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-brand to-indigo-600 text-[#fff]">
+            <Sparkles className="h-7 w-7 animate-pulse" />
+          </span>
+        </div>
+        <div className="flex flex-1 flex-col gap-2">
+          <p className="flex items-center gap-2 text-sm font-medium text-slate-700">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            La IA está analizando la foto y el texto…
+          </p>
+          <div className="h-2 w-3/4 animate-pulse rounded-full bg-indigo-100" />
+          <div className="h-2 w-1/2 animate-pulse rounded-full bg-indigo-100" />
+        </div>
+      </div>
     );
   } else if (!sugerencia) {
     contenido = (
@@ -446,49 +459,83 @@ function SugerenciaIA({
   } else {
     const principal = sugerencia.sugerencia;
     const enUso = principal.categoria === categoriaActual;
+    const confianza = sugerencia.confianza ?? principal.prob;
+    const umbral = sugerencia.umbralPublicacion;
+    const seAutopublica = umbral != null && confianza >= umbral;
     contenido = (
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         {sugerencia.modo === "demo" && (
           <p className="flex items-center gap-1.5 text-xs font-medium text-amber-800">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             Modo demo: sugerencia por palabras clave, no del modelo entrenado.
           </p>
         )}
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm text-slate-900">
-            <span className="font-semibold">{principal.categoria}</span>
-            <span className="text-slate-500"> · {principal.departamento}</span>{" "}
-            <span className="text-slate-500">({Math.round((sugerencia.confianza ?? principal.prob) * 100)}% de confianza)</span>
-          </p>
-          {!enUso && (
-            <button
-              type="button"
-              onClick={() => onElegir(principal)}
-              className="rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-slate-700"
-            >
-              Usar sugerencia
-            </button>
-          )}
+        <div className="flex flex-wrap items-center gap-4">
+          <ConfianzaIA confianza={confianza} umbral={umbral} />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{principal.departamento}</p>
+            <p className="text-lg font-bold text-slate-900">{principal.categoria}</p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              {umbral != null && (
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold",
+                    seAutopublica ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800",
+                  )}
+                >
+                  {seAutopublica ? <ShieldCheck className="h-3.5 w-3.5" /> : <UserCheck className="h-3.5 w-3.5" />}
+                  {seAutopublica
+                    ? "Se publicará automáticamente"
+                    : `Irá a revisión humana (menos de ${Math.round(umbral * 100)}%)`}
+                </span>
+              )}
+              {enUso ? (
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> En uso
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onElegir(principal)}
+                  className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-700"
+                >
+                  Usar sugerencia
+                </button>
+              )}
+            </div>
+          </div>
         </div>
         {(sugerencia.alternativas?.length ?? 0) > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-col gap-1.5">
             <span className="text-xs text-slate-500">Otras opciones:</span>
-            {sugerencia.alternativas!.map((alternativa) => (
-              <button
-                key={alternativa.categoria}
-                type="button"
-                onClick={() => onElegir(alternativa)}
-                aria-pressed={alternativa.categoria === categoriaActual}
-                className={cn(
-                  "rounded-full border px-2.5 py-1 text-xs",
-                  alternativa.categoria === categoriaActual
-                    ? "border-slate-900 bg-slate-900 text-white"
-                    : "border-slate-300 text-slate-700 hover:border-slate-900",
-                )}
-              >
-                {alternativa.categoria} · {Math.round(alternativa.prob * 100)}%
-              </button>
-            ))}
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {sugerencia.alternativas!.map((alternativa) => {
+                const activa = alternativa.categoria === categoriaActual;
+                return (
+                  <button
+                    key={alternativa.categoria}
+                    type="button"
+                    onClick={() => onElegir(alternativa)}
+                    aria-pressed={activa}
+                    className={cn(
+                      "flex flex-col gap-1.5 rounded-xl border bg-white p-2.5 text-left text-xs transition-colors",
+                      activa ? "border-slate-900 ring-1 ring-slate-900" : "border-slate-200 hover:border-indigo-300",
+                    )}
+                  >
+                    <span className="font-semibold text-slate-800">{alternativa.categoria}</span>
+                    <span className="flex items-center gap-2">
+                      <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
+                        <span
+                          className="block h-full rounded-full bg-indigo-400"
+                          style={{ width: `${Math.max(3, Math.round(alternativa.prob * 100))}%` }}
+                        />
+                      </span>
+                      <span className="tabular-nums text-slate-500">{Math.round(alternativa.prob * 100)}%</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
         {(sugerencia.duplicados?.length ?? 0) > 0 && (
@@ -524,13 +571,13 @@ function SugerenciaIA({
     <section
       aria-live="polite"
       aria-label="Sugerencia de la IA"
-      className="rounded-xl border border-blue-100 bg-blue-50 p-4"
+      className="overflow-hidden rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-blue-50 shadow-sm"
     >
-      <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-blue-700">
+      <p className="flex items-center gap-1.5 border-b border-indigo-100 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-indigo-700">
         <Sparkles className="h-3.5 w-3.5" />
         Sugerencia de la IA
       </p>
-      {contenido}
+      <div className="p-4">{contenido}</div>
     </section>
   );
 }
