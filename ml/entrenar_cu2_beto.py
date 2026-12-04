@@ -41,6 +41,7 @@ MODELO_BASE = "dccuchile/bert-base-spanish-wwm-cased"
 
 
 def main() -> None:
+    global MODELO_BASE
     configurar_consola()
     parser = argparse.ArgumentParser()
     parser.add_argument("--datos", type=Path, default=CARPETA_DATOS)
@@ -51,10 +52,13 @@ def main() -> None:
     parser.add_argument("--batch", type=int, default=16)
     parser.add_argument("--max-length", type=int, default=128)
     parser.add_argument("--label-smoothing", type=float, default=0.05)
+    parser.add_argument("--modelo-base", default=MODELO_BASE,
+                        help="Variante de BETO (p. ej. dccuchile/bert-base-spanish-wwm-uncased, iteración 7).")
     parser.add_argument("--modo-rapido", action="store_true", help="Pocas filas y 1 época, solo para probar que corre.")
     parser.add_argument("--reanudar", action="store_true",
                         help="Si una corrida anterior se cortó, sigue desde la última época completa.")
     args = parser.parse_args()
+    MODELO_BASE = args.modelo_base
 
     from transformers import AutoModelForSequenceClassification, AutoTokenizer, get_linear_schedule_with_warmup
 

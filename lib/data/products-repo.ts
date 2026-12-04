@@ -816,6 +816,8 @@ async function persistirPrediccionesYEmbeddings(
 // EfficientNet-B0 y BETO) llega a UMBRAL_DUPLICADO. Iteración 5 (BETO
 // reentrenado): umbral 0,88 elegido en validación (93,4 %); en prueba,
 // precisión 94,9 % (meta OE3 >= 90 %) y encuentra el 56 % de los duplicados.
+// Iteración 7: se recalculó en validación y 0,88 sigue siendo el umbral
+// elegido; en prueba da 93,3 % de precisión y encuentra el 64,7 %.
 // Con el BETO nuevo, 0,85 bajaba a 85 % en validación.
 // La regla anterior ("cualquier modelo >= 0,90") daba 16-27 % de precisión:
 // BETO pone cerca textos distintos y disparaba avisos falsos.

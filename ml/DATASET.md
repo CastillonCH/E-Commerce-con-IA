@@ -249,3 +249,25 @@ todos los modelos elegidos por validación dio F1 val 0,868, por debajo de
 la iteración 5 (0,872), así que **producción sigue con la iteración 5**.
 Conclusión: con esta fuente de datos se alcanzó el techo; más datos del
 mismo tipo ya no mejoran los modelos.
+
+## Iteración 7: fotos reales del equipo y mejores puntos de partida
+
+`ml/preparar_iteracion7.py` agrega al entrenamiento de la iteración 6 las
+fotos reales reunidas por el equipo (dos zips): las ya ordenadas por
+carpeta y 547 sueltas etiquetadas una por una (pre-etiqueta del modelo y
+revisión visual; 110 corregidas, 3 descartadas). Con el mismo control
+anti-fuga se descartaron 324 por parecerse a validación o prueba; quedaron
+4 410 fotos nuevas (entrenamiento de imagen: 20 283). Para ResNet-50 se
+partió de pesos preentrenados SWSL (`--pesos swsl`, 940 millones de
+imágenes de Instagram) y para texto de BETO sin mayúsculas
+(`--modelo-base dccuchile/bert-base-spanish-wwm-uncased`).
+
+Resultado (F1 de validación frente a producción): ResNet-50 0,744 frente
+a 0,737; EfficientNet-B0 0,737 frente a 0,724; BETO 0,817 frente a 0,812.
+TF-IDF se mantiene de la iteración 5. La fusión elegida en validación
+(peso de imagen 0,55) sube a F1 val 0,881 (antes 0,872) y en prueba a
+88,8 % de exactitud y F1 0,876 (antes 87,8 % y 0,863), por lo que **se
+publicó**. Los modelos individuales de imagen y BETO no mejoran en prueba
+(ResNet-50 73,5 %, EfficientNet-B0 74,2 %, BETO F1 0,810): OE1 y OE2
+siguen sin alcanzarse por separado.
+

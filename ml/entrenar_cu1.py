@@ -125,7 +125,26 @@ class DatasetImagenes(Dataset):
             return self.transform(img.convert("RGB")), self.etiquetas[i]
 
 
+# Pesos preentrenados alternativos para la MISMA arquitectura ResNet-50
+# (iteración 7). Se bajan de Hugging Face (formato timm, mismos nombres de
+# capas que torchvision) y se cargan en la ResNet-50 de torchvision, así
+# ai-service la sigue cargando igual.
+PESOS_RESNET50 = {
+    "swsl": "timm/resnet50.fb_swsl_ig1b_ft_in1k",  # semi-supervisado con 940 M de imágenes de Instagram (Yalniz et al.)
+    "a1": "timm/resnet50.a1_in1k",  # receta de entrenamiento mejorada "ResNet strikes back"
+}
+PESOS_ELEGIDOS = "imagenet"
+
+
 def construir(arquitectura: str) -> nn.Module:
+    if arquitectura == "resnet50" and PESOS_ELEGIDOS in PESOS_RESNET50:
+        from huggingface_hub import hf_hub_download
+        from safetensors.torch import load_file
+
+        modelo = models.resnet50(weights=None)
+        modelo.load_state_dict(load_file(hf_hub_download(PESOS_RESNET50[PESOS_ELEGIDOS], "model.safetensors")))
+        modelo.fc = nn.Linear(modelo.fc.in_features, len(CLASES))
+        return modelo
     if arquitectura == "resnet50":
         modelo = models.resnet50(weights=models.ResNet50_Weights.IMAGENET1K_V2)
         modelo.fc = nn.Linear(modelo.fc.in_features, len(CLASES))
@@ -346,6 +365,7 @@ def entrenar_arquitectura(arquitectura: str, train, val, test, args, disp: str) 
     hiper = {"arquitectura": arquitectura, "lr_backbone": lr, "lr_cabeza": lr * mult_cabeza, "batch": args.batch,
              "sonda_lineal_previa": not args.sin_sonda and not desde_modelo,
              "tamano_imagen": args.tamano, "tta_espejo": bool(args.tta),
+             "pesos_iniciales": PESOS_RESNET50.get(PESOS_ELEGIDOS, "torchvision IMAGENET1K_V2") if arquitectura == "resnet50" else "torchvision IMAGENET1K_V1",
              "parte_de": str(args.inicial) if desde_modelo else "ImageNet",
              "epocas_max": args.epocas, "epocas_corridas": len(historia["epoca"]), "paciencia": args.paciencia,
              "label_smoothing": 0.1, "scheduler": "warmup 1 época + coseno", "weight_decay": 0.01,
@@ -373,6 +393,8 @@ def main() -> None:
                         help="Sin la sonda lineal previa (fine-tuning directo con la cabeza al azar, como antes).")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--tamano", type=int, default=224, help="Lado de la imagen de entrada (224 por defecto; 288 en la iteración 6).")
+    parser.add_argument("--pesos", choices=["imagenet", *PESOS_RESNET50], default="imagenet",
+                        help="Pesos de partida de ResNet-50 (imagenet = torchvision IMAGENET1K_V2).")
     parser.add_argument("--tta", action="store_true", help="Clasifica la foto y su espejo y promedia (también en ai-service).")
     parser.add_argument("--inicial", type=Path, default=None,
                         help="Carpeta con modelos ya entrenados (<codigo>/modelo.pt) desde donde seguir entrenando.")
@@ -380,6 +402,8 @@ def main() -> None:
     parser.add_argument("--reanudar", action="store_true",
                         help="Si una corrida anterior se cortó, sigue desde la última época completa.")
     args = parser.parse_args()
+    global PESOS_ELEGIDOS
+    PESOS_ELEGIDOS = args.pesos
 
     fijar_semillas()
     disp = dispositivo()
