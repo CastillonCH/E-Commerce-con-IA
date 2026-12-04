@@ -49,7 +49,7 @@ export function ResumenObjetivos() {
     {
       titulo: "Objetivo general · Error ≤ 5 %",
       icono: Target,
-      estado: "parcial",
+      estado: AUTOPUBLICACION.error <= 0.05 ? "cumple" : "no",
       valor: pct(AUTOPUBLICACION.error),
       meta: `Error de lo que se publica solo (confianza ≥ ${AUTOPUBLICACION.umbral.toFixed(2).replace(".", ",")})`,
       nota: `${pct(AUTOPUBLICACION.cobertura)} de las fichas se publican solas; el resto pasa por revisión humana`,
