@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getSession } from "@/lib/auth";
+import { getStaffSession } from "@/lib/auth";
 import {
   crearMiembroPersonal,
   restablecerPasswordMiembro,
@@ -21,8 +21,7 @@ export interface PersonalActionResult {
 }
 
 async function requireAdmin() {
-  const session = await getSession();
-  return session?.role === "ADMIN" ? session : null;
+  return getStaffSession(["ADMIN"]);
 }
 
 async function ejecutar(fn: () => Promise<string | void>): Promise<PersonalActionResult> {

@@ -15,6 +15,8 @@ export interface UserRecord {
   activo: boolean;
   // true = tiene una contraseña temporal y debe cambiarla al ingresar.
   debeCambiarPassword: boolean;
+  // Las sesiones emitidas antes de esta fecha ya no valen (ver lib/auth.ts).
+  sesionesInvalidadasEn: Date | null;
 }
 
 interface UsuarioRow {
@@ -26,6 +28,7 @@ interface UsuarioRow {
   creado_en: Date;
   activo: boolean;
   debe_cambiar_password: boolean;
+  sesiones_invalidadas_en: Date | null;
 }
 
 function toUserRecord(row: UsuarioRow): UserRecord {
@@ -38,10 +41,11 @@ function toUserRecord(row: UsuarioRow): UserRecord {
     fechaRegistro: row.creado_en.toISOString().slice(0, 10),
     activo: row.activo,
     debeCambiarPassword: row.debe_cambiar_password,
+    sesionesInvalidadasEn: row.sesiones_invalidadas_en,
   };
 }
 
-const COLUMNAS = `id::text, nombre, email::text, rol, password_hash, creado_en, activo, debe_cambiar_password`;
+const COLUMNAS = `id::text, nombre, email::text, rol, password_hash, creado_en, activo, debe_cambiar_password, sesiones_invalidadas_en`;
 
 export async function findUserByEmail(email: string): Promise<UserRecord | null> {
   // `email` es citext en la base: la comparación ya ignora mayúsculas/minúsculas.
@@ -65,14 +69,17 @@ export async function createClient(input: {
   name: string;
   email: string;
   password: string;
+  // Consentimiento EXPRESO y opcional para publicidad (Ley 29733). La
+  // aceptación de Términos y Privacidad la exige la ruta de registro.
+  consentimientoPublicidad?: boolean;
 }): Promise<UserRecord> {
   const passwordHash = await bcrypt.hash(input.password, 10);
   try {
     const row = await queryOne<UsuarioRow>(
-      `INSERT INTO usuarios (nombre, email, password_hash, proveedor, rol)
-       VALUES ($1, $2, $3, 'credentials', 'CLIENT')
+      `INSERT INTO usuarios (nombre, email, password_hash, proveedor, rol, acepto_terminos_en, consentimiento_publicidad)
+       VALUES ($1, $2, $3, 'credentials', 'CLIENT', now(), $4)
        RETURNING ${COLUMNAS}`,
-      [input.name, input.email.trim(), passwordHash],
+      [input.name, input.email.trim(), passwordHash, input.consentimientoPublicidad === true],
     );
     return toUserRecord(row!);
   } catch (error) {
@@ -83,21 +90,59 @@ export async function createClient(input: {
   }
 }
 
+export class GoogleVinculoError extends Error {}
+
+/**
+ * Inicia sesión (o crea la cuenta) con Google.
+ *
+ * El registro con contraseña NO verifica que el correo sea de quien lo
+ * escribe. Por eso, si ya existe una cuenta de cliente con ese correo
+ * creada con contraseña, Google (que sí verificó el correo) prueba quién es
+ * el dueño real: la cuenta pasa a entrar con Google, la contraseña anterior
+ * se desactiva y se cierran todas sus sesiones abiertas. Así, alguien que
+ * registró el correo de otra persona pierde el acceso (evita la toma de
+ * cuenta "pre-registro"). `vinculadaAhora` avisa al usuario de ese cambio.
+ */
 export async function upsertGoogleUser(input: {
   sub: string;
   email: string;
   name: string;
-}): Promise<UserRecord> {
-  const existing = await findUserByEmail(input.email);
-  if (existing) return existing;
+}): Promise<UserRecord & { vinculadaAhora: boolean }> {
+  const porSub = await queryOne<UsuarioRow>(
+    `SELECT ${COLUMNAS} FROM usuarios WHERE google_sub = $1`,
+    [input.sub],
+  );
+  if (porSub) return { ...toUserRecord(porSub), vinculadaAhora: false };
+
+  const existing = await queryOne<UsuarioRow & { google_sub: string | null }>(
+    `SELECT ${COLUMNAS}, google_sub FROM usuarios WHERE email = $1`,
+    [input.email.trim()],
+  );
+  if (existing) {
+    // Otra cuenta de Google ya está vinculada a ese correo: no se reemplaza.
+    if (existing.google_sub && existing.google_sub !== input.sub) {
+      throw new GoogleVinculoError("Ese correo ya está vinculado a otra cuenta de Google.");
+    }
+    // El personal no entra por aquí (la ruta lo rechaza); no se toca su cuenta.
+    if (existing.rol !== "CLIENT") return { ...toUserRecord(existing), vinculadaAhora: false };
+    const row = await queryOne<UsuarioRow>(
+      `UPDATE usuarios
+          SET google_sub = $2, proveedor = 'google', password_hash = NULL,
+              sesiones_invalidadas_en = now()
+        WHERE id = $1
+        RETURNING ${COLUMNAS}`,
+      [existing.id, input.sub],
+    );
+    return { ...toUserRecord(row!), vinculadaAhora: existing.password_hash !== null };
+  }
 
   const row = await queryOne<UsuarioRow>(
-    `INSERT INTO usuarios (nombre, email, proveedor, google_sub, rol)
-     VALUES ($1, $2, 'google', $3, 'CLIENT')
+    `INSERT INTO usuarios (nombre, email, proveedor, google_sub, rol, acepto_terminos_en)
+     VALUES ($1, $2, 'google', $3, 'CLIENT', now())
      RETURNING ${COLUMNAS}`,
     [input.name, input.email.trim(), input.sub],
   );
-  return toUserRecord(row!);
+  return { ...toUserRecord(row!), vinculadaAhora: false };
 }
 
 export async function listClients(): Promise<UserRecord[]> {
@@ -266,7 +311,12 @@ export async function setMiembroRol(id: string, rol: RolPersonal, actorEmail: st
 export async function restablecerPasswordMiembro(id: string, actorEmail: string): Promise<string> {
   const passwordTemporal = generarPasswordTemporal();
   const passwordHash = await bcrypt.hash(passwordTemporal, 10);
-  await actualizarMiembro(id, actorEmail, "password_hash = $2, debe_cambiar_password = true", [passwordHash]);
+  await actualizarMiembro(
+    id,
+    actorEmail,
+    "password_hash = $2, debe_cambiar_password = true, sesiones_invalidadas_en = now()",
+    [passwordHash],
+  );
   return passwordTemporal;
 }
 
@@ -281,10 +331,20 @@ export async function cambiarPassword(
   if (actual === nueva) return "igual_a_la_actual";
   const passwordHash = await bcrypt.hash(nueva, 10);
   await query(
-    `UPDATE usuarios SET password_hash = $2, debe_cambiar_password = false WHERE id = $1`,
+    // Cierra todas las demás sesiones abiertas con la contraseña anterior;
+    // quien la cambió recibe un token nuevo (ver cambiar-clave/actions.ts).
+    `UPDATE usuarios SET password_hash = $2, debe_cambiar_password = false, sesiones_invalidadas_en = now() WHERE id = $1`,
     [usuario.id, passwordHash],
   );
   return "ok";
+}
+
+/**
+ * En producción, una cuenta del personal que entra con la contraseña de
+ * demostración publicada en el repositorio queda obligada a cambiarla.
+ */
+export async function exigirCambioDePassword(id: string): Promise<void> {
+  await query(`UPDATE usuarios SET debe_cambiar_password = true WHERE id = $1`, [id]);
 }
 
 export async function registrarAcceso(id: string): Promise<void> {

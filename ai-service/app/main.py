@@ -12,11 +12,11 @@ artefactos diminutos generados en el momento — ver tests/.
 from __future__ import annotations
 
 import logging
+import secrets
 import time
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
-from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import CATEGORIAS, DIMENSION_EMBEDDING, TAMANO_MAXIMO_IMAGEN_BYTES, TIPOS_IMAGEN_PERMITIDOS, settings
 from app.esquemas import ClasificarResponse, EmbeddingSalida, HealthResponse, ModeloInfo, PorModelo, ResultadoClasificacion
@@ -30,14 +30,19 @@ logger = logging.getLogger("novastore_ia")
 
 def crear_app(models_dir: Path | None = None) -> FastAPI:
     app = FastAPI(title="NovaStore — Módulo de IA", version="2.0.0")
-    app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"])
+    # Sin CORS: a este servicio solo lo llama el servidor de Next.js
+    # (lib/ai-client.ts), nunca un navegador. Antes tenía allow_origins=["*"].
     app.state.registro = cargar_registro(models_dir)
+    if not settings.ai_api_key:
+        logger.warning("AI_API_KEY no está definido: el servicio NO exige autenticación. Úsalo solo en local.")
 
     def _registro() -> Registro:
         return app.state.registro
 
     def _exigir_api_key(x_api_key: str | None = Header(default=None)) -> None:
-        if settings.ai_api_key and x_api_key != settings.ai_api_key:
+        # compare_digest: compara en tiempo constante (no filtra la clave
+        # por cuánto tarda en responder).
+        if settings.ai_api_key and not secrets.compare_digest((x_api_key or "").encode(), settings.ai_api_key.encode()):
             raise HTTPException(status_code=401, detail="X-API-Key inválida o ausente.")
 
     @app.get("/health", response_model=HealthResponse)
@@ -49,7 +54,7 @@ def crear_app(models_dir: Path | None = None) -> FastAPI:
     async def listar_modelos() -> list[ModeloInfo]:
         registro = _registro()
         info = []
-        for codigo in ["cu1-resnet50-v1", "cu1-efficientnet-b0-v1", "cu2-beto-v1", "cu2-tfidf-logreg-v1"]:
+        for codigo in ["cu1-siglip-v1", "cu1-resnet50-v1", "cu1-efficientnet-b0-v1", "cu2-beto-v1", "cu2-tfidf-logreg-v1"]:
             cargado = codigo in registro.codigos_cargados
             tipo = "imagen" if codigo.startswith("cu1") else "texto"
             info.append(

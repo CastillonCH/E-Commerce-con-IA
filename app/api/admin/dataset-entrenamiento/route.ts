@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { getStaffSession } from "@/lib/auth";
 import { query } from "@/lib/db";
 
 // v_dataset_entrenamiento ya trae exactamente las columnas que pide la
@@ -16,18 +16,21 @@ const COLUMNAS = [
   "etiqueta",
 ] as const;
 
+// Un texto que empieza con = + - @ (o tab/retorno) se ejecuta como fÃ³rmula
+// al abrir el CSV en Excel ("CSV injection"): se le antepone un apÃ³strofo.
 function escaparCampoCsv(valor: unknown): string {
   if (valor === null || valor === undefined) return "";
-  const texto = String(valor);
-  if (/[",\n]/.test(texto)) {
+  let texto = String(valor);
+  if (typeof valor === "string" && /^[=+\-@\t\r]/.test(texto)) texto = `'${texto}`;
+  if (/[",\r\n]/.test(texto)) {
     return `"${texto.replace(/"/g, '""')}"`;
   }
   return texto;
 }
 
 export async function GET() {
-  const session = await getSession();
-  if (session?.role !== "ADMIN") {
+  const session = await getStaffSession(["ADMIN"]);
+  if (!session) {
     return NextResponse.json({ detail: "No autorizado." }, { status: 403 });
   }
 

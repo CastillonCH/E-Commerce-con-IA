@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { getSession } from "@/lib/auth";
+import { getStaffSession } from "@/lib/auth";
 import { updateOrderStatus } from "@/lib/data/orders-repo";
 
 const schema = z.object({
@@ -17,8 +17,8 @@ export interface UpdateOrderStatusResult {
 export async function updateOrderStatusAction(
   input: unknown,
 ): Promise<UpdateOrderStatusResult> {
-  const session = await getSession();
-  if (!session || session.role !== "ADMIN") {
+  const session = await getStaffSession(["ADMIN"]);
+  if (!session) {
     return { success: false, error: "No autorizado." };
   }
 

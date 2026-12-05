@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ShieldCheck, Truck, RotateCcw, CreditCard } from "lucide-react";
+import { BookOpen, ShieldCheck, Truck, RotateCcw, CreditCard } from "lucide-react";
 import { APP_CONFIG } from "@/lib/config";
 import { formatCurrency } from "@/lib/utils";
 import {
@@ -23,7 +23,7 @@ const COLUMNS = [
       { label: "Rastrea tu pedido", href: "/ayuda" },
       { label: "Cambios y devoluciones", href: "/ayuda" },
       { label: "Preguntas frecuentes", href: "/ayuda" },
-      { label: "Libro de reclamaciones", href: "/ayuda" },
+      { label: "Libro de reclamaciones", href: "/libro-de-reclamaciones" },
     ],
   },
   {
@@ -127,14 +127,15 @@ export function Footer() {
             derechos reservados.
           </p>
           <div className="flex items-center gap-4">
-            <Link href="/" className="hover:text-brand">
+            <Link href="/terminos" className="hover:text-brand">
               Términos y condiciones
             </Link>
-            <Link href="/" className="hover:text-brand">
+            <Link href="/privacidad" className="hover:text-brand">
               Política de privacidad
             </Link>
-            <Link href="/" className="hover:text-brand">
-              Libro de reclamaciones
+            {/* Ley 32495: enlace permanente, visible y de fácil acceso. */}
+            <Link href="/libro-de-reclamaciones" className="inline-flex items-center gap-1 font-semibold text-slate-700 hover:text-brand">
+              <BookOpen className="h-3.5 w-3.5" /> Libro de reclamaciones
             </Link>
           </div>
         </div>

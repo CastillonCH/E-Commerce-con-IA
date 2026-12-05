@@ -49,9 +49,32 @@ export const getSession = cache(async (): Promise<Session | null> => {
   const usuario = await findUserByEmail(session.email);
   // También se corta si la desactivaron: no espera a que venza el token.
   if (!usuario || !usuario.activo || usuario.role !== session.role) return null;
+  // Sesión emitida antes de un cambio de contraseña (o de vincular Google):
+  // ya no vale. iat está en segundos; se compara con el segundo del cambio.
+  if (usuario.sesionesInvalidadasEn) {
+    const corte = Math.floor(usuario.sesionesInvalidadasEn.getTime() / 1000);
+    if (session.iat === undefined || session.iat < corte) return null;
+  }
 
   return { ...session, name: usuario.nombre, debeCambiarPassword: usuario.debeCambiarPassword };
 });
+
+/**
+ * Sesión del personal lista para OPERAR el panel: rol permitido y sin una
+ * contraseña temporal pendiente de cambio. Las Server Actions del panel
+ * usan esto (no solo el layout), porque una acción se puede invocar
+ * directamente sin pasar por la página.
+ */
+export type StaffSession = Session & { role: "ADMIN" | "CATALOGO" };
+
+export async function getStaffSession(
+  roles: Array<"ADMIN" | "CATALOGO"> = ["ADMIN", "CATALOGO"],
+): Promise<StaffSession | null> {
+  const session = await getSession();
+  if (!session || session.debeCambiarPassword) return null;
+  if (session.role === "CLIENT" || !roles.includes(session.role)) return null;
+  return session as StaffSession;
+}
 
 export function sessionCookieOptions(role: UserRole = "CLIENT") {
   return {

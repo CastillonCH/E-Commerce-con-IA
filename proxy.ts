@@ -11,6 +11,7 @@ const ADMIN_ONLY_PATHS = [
   "/admin/pedidos",
   "/admin/revision",
   "/admin/duplicados",
+  "/admin/reclamaciones",
 ];
 
 /**

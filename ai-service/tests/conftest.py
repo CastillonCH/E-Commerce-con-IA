@@ -9,6 +9,13 @@ from app.config import settings
 from app.main import crear_app
 
 
+@pytest.fixture(autouse=True)
+def sin_api_key_local(monkeypatch: pytest.MonkeyPatch):
+    """Las pruebas no dependen del ai-service/.env de cada máquina: parten
+    SIN clave; las que prueban la autenticación usan `con_api_key`."""
+    monkeypatch.setattr(settings, "ai_api_key", None)
+
+
 @pytest.fixture
 def carpeta_models_vacia(tmp_path: Path) -> Path:
     """Garantiza modo demo sin importar si localmente ya copiaste modelos

@@ -28,6 +28,8 @@ export interface SessionPayload {
   name: string;
   email: string;
   provider: "credentials" | "google";
+  /** Segundos (epoch) en que se emitió el token. Lo pone signSession. */
+  iat?: number;
 }
 
 function getSecretKey(): Uint8Array {
@@ -48,7 +50,9 @@ function isSessionPayload(
 }
 
 export async function signSession(payload: SessionPayload): Promise<string> {
-  return new SignJWT({ ...payload })
+  const { iat: _ignorado, ...datos } = payload;
+  void _ignorado;
+  return new SignJWT({ ...datos })
     .setProtectedHeader({ alg: ALGORITHM })
     .setIssuedAt()
     .setExpirationTime(`${HORAS_SESION[payload.role]}h`)
@@ -75,6 +79,7 @@ export async function verifySession(
       name: payload.name,
       email: payload.email,
       provider: payload.provider,
+      iat: typeof payload.iat === "number" ? payload.iat : undefined,
     };
   } catch {
     return null;

@@ -30,8 +30,13 @@ const ROLE_LABEL: Record<string, string> = {
   CLIENT: "Cliente",
 };
 
-export default async function ProfilePage() {
+export default async function ProfilePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ aviso?: string }>;
+}) {
   const session = await getSession();
+  const { aviso } = await searchParams;
 
   if (!session) {
     return (
@@ -64,6 +69,13 @@ export default async function ProfilePage() {
           </p>
         </div>
       </div>
+
+      {aviso === "google_vinculado" && (
+        <div className="mb-6 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900" role="status">
+          Tu cuenta ahora ingresa con Google. Por seguridad, la contraseña que tenía esta cuenta se desactivó y se
+          cerraron las demás sesiones abiertas.
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {SECTIONS.map(({ icon: Icon, title, subtitle, href }) => {

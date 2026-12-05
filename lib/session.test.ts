@@ -13,7 +13,8 @@ describe("signSession / verifySession", () => {
   it("verifica un token recién firmado y devuelve el mismo payload", async () => {
     const token = await signSession(payload);
     const session = await verifySession(token);
-    expect(session).toEqual(payload);
+    // iat: segundo en que se firmó (sirve para invalidar sesiones viejas).
+    expect(session).toEqual({ ...payload, iat: expect.any(Number) });
   });
 
   it("el token del personal vence a las 2 horas y el del cliente a las 8", async () => {

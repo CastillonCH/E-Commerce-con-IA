@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { getSession } from "@/lib/auth";
+import { getStaffSession } from "@/lib/auth";
 import { resolveDuplicate } from "@/lib/data/products-repo";
 
 const schema = z.object({
@@ -20,8 +20,8 @@ export async function resolveDuplicateAction(
   id: number,
   estado: "confirmado" | "descartado",
 ): Promise<ResolveDuplicateResult> {
-  const session = await getSession();
-  if (session?.role !== "ADMIN") {
+  const session = await getStaffSession(["ADMIN"]);
+  if (!session) {
     return { success: false, error: "No autorizado." };
   }
 

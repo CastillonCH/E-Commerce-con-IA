@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { getSession } from "@/lib/auth";
+import { getStaffSession } from "@/lib/auth";
 import { approvePendingReview, rejectPendingReview } from "@/lib/data/products-repo";
 
 const schema = z.object({
@@ -16,8 +16,7 @@ export interface ReviewActionResult {
 }
 
 async function requireAdmin() {
-  const session = await getSession();
-  return session?.role === "ADMIN" ? session : null;
+  return getStaffSession(["ADMIN"]);
 }
 
 export async function approveReviewAction(

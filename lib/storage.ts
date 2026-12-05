@@ -3,6 +3,7 @@ import { randomUUID } from "crypto";
 import { mkdir, unlink, writeFile } from "fs/promises";
 import path from "path";
 import { APP_CONFIG } from "./config";
+import { tipoRealDeImagen } from "./imagen-segura";
 
 // Antes esto lo hacía el servicio de IA (ver la Fase 7 del refactor
 // anterior); ahora que la IA es un microservicio Python aparte que solo
@@ -28,6 +29,11 @@ export async function guardarImagenProducto(archivo: File): Promise<string> {
   }
 
   const buffer = Buffer.from(await archivo.arrayBuffer());
+  // El tipo que declara el navegador se puede falsificar: se comprueban los
+  // primeros bytes del archivo y deben coincidir con lo declarado.
+  if (tipoRealDeImagen(buffer) !== archivo.type) {
+    throw new ImagenInvalidaError("El archivo no es una imagen PNG, JPG o WEBP válida.");
+  }
   const nombreArchivo = `${randomUUID()}.${extension}`;
 
   const connectionString = process.env.AZURE_STORAGE_CONNECTION_STRING;

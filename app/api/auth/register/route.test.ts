@@ -18,6 +18,7 @@ describe.skipIf(!process.env.DATABASE_URL)("POST /api/auth/register", () => {
         name: "Usuario Nuevo",
         email: `nuevo-${Date.now()}@example.com`,
         password: "claveSegura123",
+        aceptaTerminos: true,
       }),
     );
     expect(response.status).toBe(200);
@@ -31,6 +32,7 @@ describe.skipIf(!process.env.DATABASE_URL)("POST /api/auth/register", () => {
         name: "Intento De Admin",
         email: `intento-admin-${Date.now()}@example.com`,
         password: "claveSegura123",
+        aceptaTerminos: true,
         role: "ADMIN",
       }),
     );
@@ -43,6 +45,7 @@ describe.skipIf(!process.env.DATABASE_URL)("POST /api/auth/register", () => {
         name: "Duplicado",
         email: "admin@novastore.pe",
         password: "claveSegura123",
+        aceptaTerminos: true,
       }),
     );
     expect(response.status).toBe(409);
@@ -57,8 +60,21 @@ describe.skipIf(!process.env.DATABASE_URL)("POST /api/auth/register", () => {
         name: "Alguien",
         email: `corta-${Date.now()}@example.com`,
         password: "123",
+        aceptaTerminos: true,
       }),
     );
     expect(response.status).toBe(400);
+  });
+
+  it("exige aceptar los Términos y la Política de privacidad", async () => {
+    const response = await POST(
+      postRequest({
+        name: "Sin Aceptar",
+        email: `sin-aceptar-${Date.now()}@example.com`,
+        password: "claveSegura123",
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect((await response.json()).detail).toMatch(/Términos/);
   });
 });

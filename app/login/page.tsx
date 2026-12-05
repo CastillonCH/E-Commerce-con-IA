@@ -18,6 +18,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   account_disabled: "Esta cuenta está desactivada. Contacta al administrador de NovaStore.",
   staff_account:
     "Esa cuenta de Google es del personal de NovaStore. Ingresa por el acceso interno.",
+  google_otra_cuenta:
+    "Ese correo ya está vinculado a otra cuenta de Google. Ingresa con esa cuenta.",
 };
 
 function AuthForm() {
@@ -31,6 +33,10 @@ function AuthForm() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // Registro: aceptar Términos y Privacidad es obligatorio; la publicidad,
+  // opcional y expresa (casilla sin marcar por defecto, Ley 29733).
+  const [aceptaTerminos, setAceptaTerminos] = useState(false);
+  const [aceptaPublicidad, setAceptaPublicidad] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(
     errorCode ? (ERROR_MESSAGES[errorCode] ?? null) : null,
@@ -47,7 +53,9 @@ function AuthForm() {
 
     const endpoint = tab === "login" ? "/api/auth/login" : "/api/auth/register";
     const body =
-      tab === "login" ? { email, password } : { name, email, password };
+      tab === "login"
+        ? { email, password }
+        : { name, email, password, aceptaTerminos, aceptaPublicidad };
 
     const response = await fetch(endpoint, {
       method: "POST",
@@ -190,12 +198,44 @@ function AuthForm() {
                 id="password"
                 type="password"
                 required
-                minLength={6}
+                minLength={tab === "register" ? 8 : 1}
+                maxLength={tab === "register" ? 72 : 200}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="••••••••"
               />
             </div>
+
+            {tab === "register" && (
+              <div className="flex flex-col gap-2 text-xs text-slate-600">
+                <label className="flex items-start gap-2">
+                  <input
+                    id="aceptaTerminos"
+                    type="checkbox"
+                    required
+                    checked={aceptaTerminos}
+                    onChange={(event) => setAceptaTerminos(event.target.checked)}
+                    className="mt-0.5 h-4 w-4"
+                  />
+                  <span>
+                    Acepto los{" "}
+                    <Link href="/terminos" className="font-medium text-brand underline underline-offset-2">Términos y condiciones</Link>{" "}
+                    y la{" "}
+                    <Link href="/privacidad" className="font-medium text-brand underline underline-offset-2">Política de privacidad</Link>.
+                  </span>
+                </label>
+                <label className="flex items-start gap-2">
+                  <input
+                    id="aceptaPublicidad"
+                    type="checkbox"
+                    checked={aceptaPublicidad}
+                    onChange={(event) => setAceptaPublicidad(event.target.checked)}
+                    className="mt-0.5 h-4 w-4"
+                  />
+                  <span>Quiero recibir ofertas y novedades de NovaStore por correo (opcional).</span>
+                </label>
+              </div>
+            )}
 
             <Button type="submit" disabled={isLoading} className="mt-1 w-full">
               {isLoading
@@ -207,7 +247,9 @@ function AuthForm() {
           </form>
 
           <p className="mt-5 text-center text-xs text-slate-500">
-            Al continuar aceptas nuestros Términos y Política de Privacidad.
+            Al continuar con Google aceptas nuestros{" "}
+            <Link href="/terminos" className="underline underline-offset-2">Términos</Link> y nuestra{" "}
+            <Link href="/privacidad" className="underline underline-offset-2">Política de privacidad</Link>.
           </p>
         </div>
       </main>

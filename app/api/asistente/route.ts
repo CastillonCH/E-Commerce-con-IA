@@ -5,6 +5,9 @@ import { listOfertas, listProducts } from "@/lib/data/products-repo";
 import { listOrdersByEmail } from "@/lib/data/orders-repo";
 import { detectarIntencion, normalizar, palabrasClave, RESPUESTAS_FAQ } from "@/lib/asistente";
 import { CATEGORIAS_IA } from "@/lib/taxonomy";
+import { verificarImagen } from "@/lib/imagen-segura";
+import { origenPermitido, respuestaOrigenInvalido } from "@/lib/origen";
+import { LIMITES, consumirLimite, ipDelCliente, respuestaLimite } from "@/lib/rate-limit";
 import type { OrderStatus, Product } from "@/types";
 
 // Asistente virtual de la tienda (ver lib/asistente.ts). Responde con
@@ -69,7 +72,14 @@ async function buscar(consulta: string): Promise<Product[]> {
   return [...vistos.values()];
 }
 
+// Modelo de imagen de la tienda (iteración 9). ResNet-50 y EfficientNet-B0
+// siguen cargados solo para detectar duplicados: promediarlos con SigLIP 2
+// empeoraba la búsqueda por foto.
+const MODELO_IMAGEN_PRINCIPAL = "cu1-siglip-v1";
+
 function soloImagen(c: ClasificarResponse): { categoria: string; confianza: number } {
+  const principal = c.por_modelo.find((m) => m.codigo_modelo === MODELO_IMAGEN_PRINCIPAL);
+  if (principal) return { categoria: principal.categoria, confianza: principal.confianza };
   const imagen = c.por_modelo.filter((m) => m.tipo === "imagen");
   if (imagen.length === 0) return c.resultado;
   const suma = new Map<string, number>();
@@ -81,6 +91,11 @@ function soloImagen(c: ClasificarResponse): { categoria: string; confianza: numb
 }
 
 export async function POST(request: Request) {
+  if (!origenPermitido(request)) return respuestaOrigenInvalido();
+  const ip = ipDelCliente(request);
+  const uso = consumirLimite(`asistente:ip:${ip}`, LIMITES.asistentePorIp.maximo, LIMITES.asistentePorIp.ventanaMs);
+  if (!uso.permitido) return respuestaLimite(uso.reintentarEn);
+
   let mensaje = "";
   let foto: File | null = null;
   try {
@@ -97,8 +112,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ detail: "Mensaje inválido." }, { status: 400 });
   }
   mensaje = mensaje.slice(0, 500);
-  if (foto && (foto.size > MAX_FOTO || !foto.type.startsWith("image/"))) {
-    return NextResponse.json({ texto: "La foto debe ser una imagen de hasta 5 MB (JPG, PNG o WEBP)." } satisfies RespuestaAsistente);
+  if (foto) {
+    // Cada foto ocupa el servicio de IA: límite propio, más estricto.
+    const usoFoto = consumirLimite(`asistente:foto:${ip}`, LIMITES.asistenteFotoPorIp.maximo, LIMITES.asistenteFotoPorIp.ventanaMs);
+    if (!usoFoto.permitido) return respuestaLimite(usoFoto.reintentarEn);
+    // Se mira el contenido real del archivo, no el tipo que dice el navegador.
+    if (foto.size > MAX_FOTO || (await verificarImagen(foto)) === null) {
+      return NextResponse.json({ texto: "La foto debe ser una imagen de hasta 5 MB (JPG, PNG o WEBP)." } satisfies RespuestaAsistente);
+    }
   }
 
   const intencion = detectarIntencion(mensaje, foto !== null);
@@ -168,8 +189,8 @@ export async function POST(request: Request) {
       try {
         const conTexto = mensaje.trim().length > 0;
         const clasificacion = await clasificarProducto({ titulo: mensaje.trim() || "producto", descripcion: "", imagen: foto });
-        // Solo foto: el texto no dice nada, así que se usan solo las redes de
-        // imagen (promedio de ResNet-50 y EfficientNet-B0); con texto, la fusión.
+        // Solo foto: el texto no dice nada, así que se usa solo el modelo de
+        // imagen (SigLIP 2); con texto, la fusión de imagen y texto.
         const { categoria, confianza } = conTexto ? clasificacion.resultado : soloImagen(clasificacion);
         const similares = (await listProducts({ categoria })).slice(0, 4);
         const pct = Math.round(confianza * 100);

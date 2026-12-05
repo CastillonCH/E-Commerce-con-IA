@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getSession } from "@/lib/auth";
+import { getStaffSession } from "@/lib/auth";
 import { createProveedor, setProveedorActivo, ProveedorError } from "@/lib/data/proveedores-repo";
 
 export interface ProveedorActionResult {
@@ -11,8 +11,7 @@ export interface ProveedorActionResult {
 }
 
 async function requireAdmin() {
-  const session = await getSession();
-  return session?.role === "ADMIN" ? session : null;
+  return getStaffSession(["ADMIN"]);
 }
 
 const vacioAUndefined = (valor: unknown) =>

@@ -50,6 +50,9 @@ export default defineConfig({
         // para armar la URL absoluta de las fotos subidas localmente (ver
         // migración 001 — producto_imagenes.url exige URL absoluta).
         NEXT_PUBLIC_SITE_URL: `http://localhost:${PORT}`,
+        // Las pruebas entran con las cuentas de demostración del seed; en
+        // producción real esa contraseña obliga a cambiarla (staff-login).
+        PERMITIR_PASSWORD_DEMO: "1",
       },
     },
   ],

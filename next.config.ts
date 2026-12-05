@@ -27,6 +27,8 @@ const CSP = [
   "form-action 'self'",
   "frame-ancestors 'none'",
   "base-uri 'self'",
+  "object-src 'none'",
+  ...(isDev ? [] : ["upgrade-insecure-requests"]),
 ].join("; ");
 
 const nextConfig: NextConfig = {
@@ -60,6 +62,11 @@ const nextConfig: NextConfig = {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=()",
           },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+          // HSTS solo en producción (en local no hay HTTPS).
+          ...(isDev
+            ? []
+            : [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]),
         ],
       },
     ];

@@ -8,6 +8,9 @@ test.describe("b. Autenticación de clientes", () => {
     await page.getByLabel("Nombre").fill("Cliente E2E");
     await page.locator("#email").fill(email);
     await page.locator("#password").fill("claveSegura123");
+    // Aceptar Términos y Privacidad es obligatorio; la publicidad, opcional.
+    await page.locator("#aceptaTerminos").check();
+    await expect(page.locator("#aceptaPublicidad")).not.toBeChecked();
     await page.locator("form").getByRole("button", { name: "Crear cuenta" }).click();
     await page.waitForURL("/");
 

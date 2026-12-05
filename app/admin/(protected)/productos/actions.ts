@@ -3,7 +3,7 @@
 import { getServerEnv } from "@/lib/env.server";
 
 import { z } from "zod";
-import { canManageProducts, getSession } from "@/lib/auth";
+import { getStaffSession } from "@/lib/auth";
 import { clasificarProducto } from "@/lib/ai-client";
 import { findUserByEmail, type ModoCarga } from "@/lib/data/users-repo";
 import { modoCargaDe } from "@/lib/modo-carga";
@@ -89,8 +89,8 @@ const sugerirSchema = z.object({
 });
 
 export async function sugerirCategoriaAction(input: unknown): Promise<SugerirResult> {
-  const session = await getSession();
-  if (!session || !canManageProducts(session.role)) {
+  const session = await getStaffSession();
+  if (!session) {
     return { disponible: false, aviso: "No autorizado." };
   }
   // Sin IA (medición): quien carga debe elegir sin ver a la IA (línea base).
@@ -171,8 +171,8 @@ function resultadoDesdeClasificacion(
 export async function createProductAction(
   input: unknown,
 ): Promise<CreateProductResult> {
-  const session = await getSession();
-  if (!session || !canManageProducts(session.role)) {
+  const session = await getStaffSession();
+  if (!session) {
     return { success: false, error: "No autorizado." };
   }
 
@@ -291,8 +291,8 @@ export interface UpdateProductResult {
 export async function updateProductAction(
   input: unknown,
 ): Promise<UpdateProductResult> {
-  const session = await getSession();
-  if (!session || !canManageProducts(session.role)) {
+  const session = await getStaffSession();
+  if (!session) {
     return { success: false, error: "No autorizado." };
   }
 
@@ -390,8 +390,8 @@ export async function cambiarEstadoAction(
   productId: string,
   accion: AccionEstado,
 ): Promise<CambiarEstadoResult> {
-  const session = await getSession();
-  if (!session || !canManageProducts(session.role)) {
+  const session = await getStaffSession();
+  if (!session) {
     return { success: false, error: "No autorizado." };
   }
 
@@ -418,8 +418,8 @@ const ERROR_ELIMINAR = {
 // Borrado definitivo: solo productos que nunca se vendieron (ver
 // eliminarProductoDefinitivo). No se puede deshacer.
 export async function eliminarProductoAction(productId: string): Promise<EliminarProductoActionResult> {
-  const session = await getSession();
-  if (!session || (session.role !== "ADMIN" && session.role !== "CATALOGO")) {
+  const session = await getStaffSession();
+  if (!session) {
     return { success: false, error: "No autorizado." };
   }
 

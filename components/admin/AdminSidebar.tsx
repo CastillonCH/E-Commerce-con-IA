@@ -12,6 +12,7 @@ import {
   Sparkles,
   Copy,
   BrainCircuit,
+  BookOpen,
   LogOut,
   Menu,
   Store,
@@ -59,6 +60,7 @@ const SECCIONES: { titulo: string; items: ItemMenu[] }[] = [
       { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard, adminOnly: true },
       { href: "/admin/pedidos", label: "Pedidos", icon: ClipboardList, adminOnly: true },
       { href: "/admin/clientes", label: "Clientes", icon: Users, adminOnly: true },
+      { href: "/admin/reclamaciones", label: "Reclamaciones", icon: BookOpen, adminOnly: true },
     ],
   },
   {
