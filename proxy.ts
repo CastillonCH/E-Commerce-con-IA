@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { SESSION_COOKIE, canManageProducts } from "@/lib/auth";
 import { verifySession } from "@/lib/session";
+import { accesoAlPanel } from "@/lib/red";
 
 const ADMIN_ONLY_PATHS = [
   "/admin/dashboard",
@@ -12,6 +13,7 @@ const ADMIN_ONLY_PATHS = [
   "/admin/revision",
   "/admin/duplicados",
   "/admin/reclamaciones",
+  "/admin/auditoria",
 ];
 
 /**
@@ -23,8 +25,26 @@ const ADMIN_ONLY_PATHS = [
  * garantizar autorización: solo evita que una request sin sesión llegue a
  * renderizar una página protegida.
  */
+// Rutas del panel y de su login: en producción solo se sirven desde la red
+// permitida (empresa o VPN) y/o desde el subdominio del panel. Ver
+// ADMIN_IPS_PERMITIDAS y ADMIN_HOST en .env.example y lib/red.ts.
+const RUTAS_PANEL = ["/admin", "/api/admin", "/api/auth/staff-login", "/api/auth/staff-2fa"];
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (RUTAS_PANEL.some((ruta) => pathname === ruta || pathname.startsWith(`${ruta}/`))) {
+    const acceso = accesoAlPanel(request.headers, request.headers.get("host"));
+    if (!acceso.permitido) {
+      console.warn(`[panel] acceso denegado por ${acceso.motivo} desde ${acceso.ip} a ${pathname}`);
+      // 404 y no 403: fuera de la red ni siquiera se confirma que el panel existe.
+      return new NextResponse("Not Found", { status: 404 });
+    }
+  }
+
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.next();
+  }
 
   if (pathname === "/admin/login") {
     return NextResponse.next();
@@ -62,5 +82,13 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/perfil/:path*", "/checkout", "/carrito"],
+  matcher: [
+    "/admin/:path*",
+    "/api/admin/:path*",
+    "/api/auth/staff-login",
+    "/api/auth/staff-2fa",
+    "/perfil/:path*",
+    "/checkout",
+    "/carrito",
+  ],
 };

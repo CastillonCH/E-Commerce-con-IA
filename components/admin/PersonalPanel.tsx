@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { Copy, KeyRound, Loader2, UserPlus } from "lucide-react";
+import { Copy, KeyRound, Loader2, Smartphone, UserPlus } from "lucide-react";
 import type { MiembroPersonal, ModoCarga, RolPersonal } from "@/lib/data/users-repo";
 import {
   crearMiembroAction,
@@ -10,6 +10,7 @@ import {
   cambiarModoCargaAction,
   cambiarRolAction,
   restablecerPasswordAction,
+  restablecerDobleFactorAction,
 } from "@/app/admin/(protected)/personal/actions";
 import { Button } from "@/components/ui/Button";
 import { Input, Label, Select } from "@/components/ui/Input";
@@ -49,6 +50,7 @@ export function PersonalPanel({
   const [procesandoId, setProcesandoId] = useState<string | null>(null);
   const [credencial, setCredencial] = useState<{ email: string; password: string } | null>(null);
   const [porRestablecer, setPorRestablecer] = useState<MiembroPersonal | null>(null);
+  const [porRestablecer2fa, setPorRestablecer2fa] = useState<MiembroPersonal | null>(null);
 
   async function onCrear(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -88,6 +90,14 @@ export function PersonalPanel({
     setPorRestablecer(null);
     if (miembro) {
       await ejecutar(miembro, () => restablecerPasswordAction(miembro.id), `Contraseña de ${miembro.nombre} restablecida.`);
+    }
+  }
+
+  async function confirmarRestablecer2fa() {
+    const miembro = porRestablecer2fa;
+    setPorRestablecer2fa(null);
+    if (miembro) {
+      await ejecutar(miembro, () => restablecerDobleFactorAction(miembro.id), `Doble factor de ${miembro.nombre} restablecido.`);
     }
   }
 
@@ -190,6 +200,9 @@ export function PersonalPanel({
                     {miembro.debeCambiarPassword && (
                       <p className="mt-0.5 text-xs text-amber-700">Aún con contraseña temporal</p>
                     )}
+                    <p className={cn("mt-0.5 text-xs", miembro.dobleFactor ? "text-emerald-700" : "text-amber-700")}>
+                      {miembro.dobleFactor ? "Doble factor activado" : "Sin doble factor"}
+                    </p>
                   </td>
                   <td className="px-4 py-3">
                     {soyYo ? (
@@ -256,6 +269,18 @@ export function PersonalPanel({
                         >
                           <KeyRound className="h-4 w-4" />
                         </button>
+                        {miembro.dobleFactor && (
+                          <button
+                            type="button"
+                            disabled={procesando}
+                            onClick={() => setPorRestablecer2fa(miembro)}
+                            aria-label={`Restablecer doble factor de ${miembro.nombre}`}
+                            title="Restablecer doble factor"
+                            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
+                          >
+                            <Smartphone className="h-4 w-4" />
+                          </button>
+                        )}
                         <button
                           type="button"
                           disabled={procesando}
@@ -296,6 +321,19 @@ export function PersonalPanel({
         confirmLabel="Restablecer"
         onConfirm={confirmarRestablecer}
         onCancel={() => setPorRestablecer(null)}
+      />
+
+      <ConfirmDialog
+        open={porRestablecer2fa !== null}
+        title="Restablecer doble factor"
+        description={
+          porRestablecer2fa
+            ? `${porRestablecer2fa.nombre} dejará de pedir el código de su app actual y se cerrarán sus sesiones. Al volver a ingresar deberá configurar el doble factor con un código QR nuevo. Hazlo solo si confirmaste su identidad (por ejemplo, perdió el celular).`
+            : ""
+        }
+        confirmLabel="Restablecer"
+        onConfirm={confirmarRestablecer2fa}
+        onCancel={() => setPorRestablecer2fa(null)}
       />
     </div>
   );

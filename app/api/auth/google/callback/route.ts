@@ -4,6 +4,7 @@ import { timingSafeEqual } from "crypto";
 import { SESSION_COOKIE, createSessionToken, sessionCookieOptions } from "@/lib/auth";
 import { CSRF_COOKIE, PKCE_COOKIE } from "@/app/api/auth/google/route";
 import { safeRedirect } from "@/lib/safe-redirect";
+import { origenDePeticion, registrarEvento } from "@/lib/auditoria";
 import { GoogleVinculoError, registrarAcceso, upsertGoogleUser } from "@/lib/data/users-repo";
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -113,6 +114,10 @@ export async function GET(request: Request) {
   if (!user.activo) return redirectWithError(url.origin, "account_disabled");
 
   await registrarAcceso(user.id);
+  await registrarEvento({
+    tipo: "login", resultado: "exito", portal: "tienda", email: user.email, usuarioId: user.id,
+    ...origenDePeticion(request), detalle: { proveedor: "google", vinculada: user.vinculadaAhora },
+  });
 
   const token = await createSessionToken({
     role: user.role,

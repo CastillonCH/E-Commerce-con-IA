@@ -13,6 +13,8 @@ import {
   Copy,
   BrainCircuit,
   BookOpen,
+  ScrollText,
+  Smartphone,
   LogOut,
   Menu,
   Store,
@@ -65,7 +67,11 @@ const SECCIONES: { titulo: string; items: ItemMenu[] }[] = [
   },
   {
     titulo: "Equipo",
-    items: [{ href: "/admin/personal", label: "Personal", icon: UserCog, adminOnly: true }],
+    items: [
+      { href: "/admin/personal", label: "Personal", icon: UserCog, adminOnly: true },
+      { href: "/admin/auditoria", label: "Auditoría de accesos", icon: ScrollText, adminOnly: true },
+      { href: "/admin/doble-factor", label: "Mi doble factor", icon: Smartphone, adminOnly: false },
+    ],
   },
 ];
 

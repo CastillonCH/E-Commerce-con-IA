@@ -1,5 +1,6 @@
 import "server-only";
 import { NextResponse } from "next/server";
+import { ipDeCabeceras } from "@/lib/red";
 
 /**
  * Límite de intentos en memoria (ventana deslizante por clave).
@@ -62,12 +63,12 @@ export function reiniciarTodosLosLimites() {
 }
 
 /**
- * IP del cliente. Detrás de un proxy de confianza (Vercel, Azure, Nginx)
- * llega en x-forwarded-for; en local no hay cabecera y se usa "local".
+ * IP del cliente (ver lib/red.ts): la que agregó el último proxy de
+ * confianza, no la primera de x-forwarded-for, que el atacante puede
+ * inventar para saltarse el límite.
  */
 export function ipDelCliente(request: Request): string {
-  const reenviada = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return reenviada || request.headers.get("x-real-ip") || "local";
+  return ipDeCabeceras(request.headers);
 }
 
 export const LIMITES = {

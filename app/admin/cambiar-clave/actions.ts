@@ -4,6 +4,7 @@ import { z } from "zod";
 import { cookies } from "next/headers";
 import { SESSION_COOKIE, canManageProducts, createSessionToken, getSession, sessionCookieOptions } from "@/lib/auth";
 import { cambiarPassword } from "@/lib/data/users-repo";
+import { registrarEvento } from "@/lib/auditoria";
 
 export interface CambiarClaveResult {
   success: boolean;
@@ -43,6 +44,7 @@ export async function cambiarClaveAction(input: unknown): Promise<CambiarClaveRe
   if (resultado === "igual_a_la_actual") {
     return { success: false, error: "La nueva contraseña debe ser distinta de la actual." };
   }
+  await registrarEvento({ tipo: "password_cambiado", resultado: "exito", portal: "panel", email: session.email });
   // cambiarPassword cerró todas las sesiones anteriores; quien la cambió
   // sigue dentro con un token nuevo.
   const token = await createSessionToken({

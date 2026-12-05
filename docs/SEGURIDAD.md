@@ -60,3 +60,13 @@ Usuarios de prueba. Las credenciales van en `.env.local`
 5. Inscribir el banco de datos de clientes ante la ANPD y revisar si corresponde designar un Oficial de Datos Personales.
 6. Publicar la app de Google y registrar el dominio real como origen y redirección.
 7. Las herramientas de pruebas (Vitest 3) tienen avisos de `npm audit` que no afectan a la tienda; se resuelven al migrar a Vitest 5 y Vite 8.
+
+## Acceso del personal: 2FA, auditoría, red y CAPTCHA
+
+- **Doble factor (TOTP, RFC 6238)** para todo el personal, compatible con Google Authenticator, Microsoft Authenticator o Authy. Al primer ingreso se obliga a configurarlo en `/admin/doble-factor` (QR + 8 códigos de respaldo de un solo uso). El secreto se guarda cifrado (AES-256-GCM, clave derivada de `AUTH_SECRET`), los códigos de respaldo como hash SHA-256 y un mismo código no puede reutilizarse. Un ADMIN puede restablecer el 2FA de un miembro desde *Personal*.
+- **Registro de auditoría** (`novastore.eventos_seguridad`, migración 009): cada intento de login (tienda y panel), 2FA, registro, Google, cambio de clave y bloqueo guarda fecha, email, IP, navegador y resultado. La tabla es inmutable (un trigger impide UPDATE/DELETE). Vista para ADMIN en `/admin/auditoria`, con resumen de 24 h y filtros.
+- **Alertas**: 10 o más fallos en 15 minutos desde una misma IP o contra un mismo email generan una alerta en el panel, en el log del servidor y, si se configura, en `ALERTA_SEGURIDAD_WEBHOOK`.
+- **Restricción de red**: en producción, `ADMIN_IPS_PERMITIDAS` (red de la empresa o VPN) y/o `ADMIN_HOST` (p. ej. `panel.novastore.pe`). Fuera de eso el panel responde 404, como si no existiera. La IP real se lee de `X-Forwarded-For` según `PROXIES_CONFIABLES`, para que no pueda falsificarse.
+- **CAPTCHA** tras 3 intentos fallidos (por IP o por email), en el login de clientes y del personal. Es una prueba de trabajo propia (sin Google ni servicios externos, sin cookies de rastreo): el navegador resuelve un desafío firmado con HMAC, válido 5 minutos y de un solo uso.
+
+Antes de producción: aplicar `db/migraciones/009_doble_factor_y_auditoria.sql`, definir `ADMIN_HOST`/`ADMIN_IPS_PERMITIDAS` y `PROXIES_CONFIABLES`, y no cambiar `AUTH_SECRET` sin avisar al personal.

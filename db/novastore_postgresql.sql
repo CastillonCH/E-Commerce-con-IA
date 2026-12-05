@@ -1722,4 +1722,53 @@ CREATE INDEX ix_reclamaciones_estado ON reclamaciones (estado, fecha_limite);
 COMMENT ON TABLE reclamaciones IS 'Libro de Reclamaciones virtual. Reclamo: disconformidad con el producto o servicio. Queja: malestar por la atención, sin relación con el producto o servicio.';
 COMMENT ON COLUMN reclamaciones.fecha_limite IS 'Fecha máxima de respuesta: 15 días hábiles improrrogables desde la presentación.';
 
+-- =============================================================================
+-- 11. DOBLE FACTOR (2FA) DEL PERSONAL Y REGISTRO DE AUDITORÍA
+--     (ver db/migraciones/009_doble_factor_y_auditoria.sql)
+-- =============================================================================
+SET search_path = novastore, public;
+
+ALTER TABLE usuarios
+    ADD COLUMN totp_secreto          text,
+    ADD COLUMN totp_activado_en      timestamptz,
+    ADD COLUMN totp_ultimo_paso      bigint,
+    ADD COLUMN totp_codigos_respaldo text[] NOT NULL DEFAULT '{}';
+
+COMMENT ON COLUMN usuarios.totp_secreto IS 'Secreto TOTP cifrado con AES-256-GCM (clave derivada de AUTH_SECRET). Nunca en texto plano.';
+COMMENT ON COLUMN usuarios.totp_activado_en IS 'Cuándo confirmó el doble factor. NULL = no configurado.';
+COMMENT ON COLUMN usuarios.totp_ultimo_paso IS 'Último intervalo TOTP (30 s) aceptado: evita reutilizar un código.';
+COMMENT ON COLUMN usuarios.totp_codigos_respaldo IS 'SHA-256 de los códigos de respaldo de un solo uso que quedan.';
+
+CREATE TABLE eventos_seguridad (
+    id          bigserial    PRIMARY KEY,
+    creado_en   timestamptz  NOT NULL DEFAULT now(),
+    tipo        varchar(40)  NOT NULL,
+    resultado   varchar(10)  NOT NULL CHECK (resultado IN ('exito', 'fallo', 'bloqueo', 'info')),
+    portal      varchar(10)  NOT NULL CHECK (portal IN ('tienda', 'panel')),
+    email       citext,
+    -- Sin FK a propósito: el registro es inmutable y debe sobrevivir aunque
+    -- se borre la cuenta (un ON DELETE SET NULL sería una modificación).
+    usuario_id  uuid,
+    ip          varchar(64),
+    user_agent  varchar(300),
+    detalle     jsonb        NOT NULL DEFAULT '{}'
+);
+
+CREATE INDEX ix_eventos_seguridad_fecha ON eventos_seguridad (creado_en DESC);
+CREATE INDEX ix_eventos_seguridad_fallos ON eventos_seguridad (resultado, creado_en DESC) WHERE resultado IN ('fallo', 'bloqueo');
+
+COMMENT ON TABLE eventos_seguridad IS 'Auditoría de accesos: logins, doble factor, CAPTCHA, bloqueos y cambios de credenciales. Solo inserción.';
+
+-- Registro de solo inserción: nadie (ni la app) puede editar o borrar un evento.
+CREATE OR REPLACE FUNCTION fn_eventos_seguridad_inmutables() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'El registro de auditoría no se puede modificar ni borrar'
+        USING ERRCODE = 'insufficient_privilege';
+END $$;
+
+CREATE TRIGGER trg_eventos_seguridad_inmutables
+    BEFORE UPDATE OR DELETE ON eventos_seguridad
+    FOR EACH ROW EXECUTE FUNCTION fn_eventos_seguridad_inmutables();
+
 -- Fin del script.

@@ -6,6 +6,7 @@ import { getSession } from "@/lib/auth";
 import { registrarReclamacion } from "@/lib/data/reclamaciones-repo";
 import { formatoFecha } from "@/lib/dias-habiles";
 import { LIMITES, consumirLimite } from "@/lib/rate-limit";
+import { ipDeCabeceras } from "@/lib/red";
 
 const vacioAUndefined = (valor: unknown) =>
   typeof valor === "string" && valor.trim() === "" ? undefined : valor;
@@ -47,7 +48,7 @@ export interface ResultadoReclamo {
 
 export async function registrarReclamoAction(input: unknown): Promise<ResultadoReclamo> {
   const cabeceras = await headers();
-  const ip = cabeceras.get("x-forwarded-for")?.split(",")[0]?.trim() || cabeceras.get("x-real-ip") || "local";
+  const ip = ipDeCabeceras(cabeceras);
   const limite = consumirLimite(`reclamo:ip:${ip}`, LIMITES.reclamoPorIp.maximo, LIMITES.reclamoPorIp.ventanaMs);
   if (!limite.permitido) {
     return { success: false, error: "Recibimos varias hojas desde tu conexión. Vuelve a intentarlo en una hora." };

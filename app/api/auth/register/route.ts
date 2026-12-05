@@ -3,6 +3,7 @@ import { z } from "zod";
 import { SESSION_COOKIE, createSessionToken, sessionCookieOptions } from "@/lib/auth";
 import { createClient } from "@/lib/data/users-repo";
 import { origenPermitido, respuestaOrigenInvalido } from "@/lib/origen";
+import { origenDePeticion, registrarEvento } from "@/lib/auditoria";
 import { LIMITES, consumirLimite, ipDelCliente, respuestaLimite } from "@/lib/rate-limit";
 
 const registerSchema = z.object({
@@ -53,6 +54,9 @@ export async function POST(request: Request) {
       { status: 409 },
     );
   }
+
+  const { ip, userAgent } = origenDePeticion(request);
+  await registrarEvento({ tipo: "registro", resultado: "exito", portal: "tienda", email: user.email, usuarioId: user.id, ip, userAgent });
 
   const token = await createSessionToken({
     role: user.role,

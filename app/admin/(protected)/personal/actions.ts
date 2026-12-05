@@ -3,9 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getStaffSession } from "@/lib/auth";
+import { registrarEvento } from "@/lib/auditoria";
 import {
   crearMiembroPersonal,
   restablecerPasswordMiembro,
+  restablecerTotpMiembro,
+  findUserByEmail,
   setMiembroActivo,
   setMiembroRol,
   setMiembroModoCarga,
@@ -83,4 +86,21 @@ export async function restablecerPasswordAction(id: string): Promise<PersonalAct
   if (!admin) return { success: false, error: "No autorizado." };
   if (!idSchema.safeParse(id).success) return { success: false, error: "Datos inválidos." };
   return ejecutar(() => restablecerPasswordMiembro(id, admin.email));
+}
+
+/**
+ * Restablece el doble factor de otro empleado (perdió el celular y sus
+ * códigos de respaldo). Cierra sus sesiones: al volver a entrar lo
+ * configura de nuevo. Queda en la auditoría.
+ */
+export async function restablecerDobleFactorAction(id: string): Promise<PersonalActionResult> {
+  const admin = await requireAdmin();
+  if (!admin) return { success: false, error: "No autorizado." };
+  if (!idSchema.safeParse(id).success) return { success: false, error: "Datos inválidos." };
+  const resultado = await ejecutar(() => restablecerTotpMiembro(id, admin.email));
+  if (resultado.success) {
+    const actor = await findUserByEmail(admin.email);
+    await registrarEvento({ tipo: "2fa_restablecido", resultado: "info", portal: "panel", email: admin.email, usuarioId: actor?.id, detalle: { cuenta: id } });
+  }
+  return resultado;
 }

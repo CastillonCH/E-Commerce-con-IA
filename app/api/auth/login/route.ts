@@ -3,13 +3,16 @@ import { z } from "zod";
 import { SESSION_COOKIE, createSessionToken, sessionCookieOptions } from "@/lib/auth";
 import { findUserByEmail, registrarAcceso, verifyPassword } from "@/lib/data/users-repo";
 import { origenPermitido, respuestaOrigenInvalido } from "@/lib/origen";
-import { LIMITES, consultarLimite, ipDelCliente, registrarIntento, reiniciarLimite, respuestaLimite } from "@/lib/rate-limit";
+import { origenDePeticion, registrarEvento } from "@/lib/auditoria";
+import { captchaRequerido, verificarSolucion } from "@/lib/captcha";
+import { LIMITES, consultarLimite, registrarIntento, reiniciarLimite, respuestaLimite } from "@/lib/rate-limit";
 
 const loginSchema = z.object({
   email: z.string().trim().email().max(254),
   // Tope de 200: bcrypt solo usa 72 bytes y una contraseña enorme solo
   // serviría para gastar CPU del servidor.
   password: z.string().min(1).max(200),
+  captcha: z.unknown().optional(),
 });
 
 // Login de la tienda: SOLO clientes. El personal (ADMIN/CATALOGO) entra por
@@ -25,18 +28,36 @@ export async function POST(request: Request) {
   }
 
   // Fuerza bruta: se cuentan solo los intentos FALLIDOS, por correo y por IP.
-  const claveCorreo = `login:correo:${parsed.data.email.toLowerCase()}`;
-  const claveIp = `login:ip:${ipDelCliente(request)}`;
+  // Tras 3 se pide CAPTCHA; tras 5 (por correo) se bloquea 15 minutos.
+  const { ip, userAgent } = origenDePeticion(request);
+  const email = parsed.data.email.toLowerCase();
+  const evento = { portal: "tienda" as const, email, ip, userAgent };
+  const claveCorreo = `login:correo:${email}`;
+  const claveIp = `login:ip:${ip}`;
   for (const [clave, limite] of [[claveCorreo, LIMITES.loginPorCorreo], [claveIp, LIMITES.loginPorIp]] as const) {
     const estado = consultarLimite(clave, limite.maximo, limite.ventanaMs);
-    if (!estado.permitido) return respuestaLimite(estado.reintentarEn);
+    if (!estado.permitido) {
+      await registrarEvento({ ...evento, tipo: "login_bloqueado", resultado: "bloqueo" });
+      return respuestaLimite(estado.reintentarEn);
+    }
+  }
+  if (captchaRequerido([claveCorreo, claveIp]) && !verificarSolucion(parsed.data.captcha)) {
+    await registrarEvento({ ...evento, tipo: "captcha", resultado: "fallo" });
+    return NextResponse.json(
+      { detail: "Completa la verificación «No soy un robot» para continuar.", requiereCaptcha: true },
+      { status: 400 },
+    );
   }
 
-  const user = await findUserByEmail(parsed.data.email);
-  const genericError = () => {
+  const user = await findUserByEmail(email);
+  const genericError = async () => {
     registrarIntento(claveCorreo);
     registrarIntento(claveIp);
-    return NextResponse.json({ detail: "Email o contraseña incorrectos" }, { status: 401 });
+    await registrarEvento({ ...evento, usuarioId: user?.id, tipo: "login", resultado: "fallo" });
+    return NextResponse.json(
+      { detail: "Email o contraseña incorrectos", requiereCaptcha: captchaRequerido([claveCorreo, claveIp]) },
+      { status: 401 },
+    );
   };
   if (!user) return genericError();
   if (!(await verifyPassword(user, parsed.data.password))) return genericError();
@@ -65,6 +86,7 @@ export async function POST(request: Request) {
   }
 
   await registrarAcceso(user.id);
+  await registrarEvento({ ...evento, usuarioId: user.id, tipo: "login", resultado: "exito" });
 
   const token = await createSessionToken({
     role: user.role,

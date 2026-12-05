@@ -7,6 +7,7 @@ import { AlertCircle, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input, Label } from "@/components/ui/Input";
 import { GoogleIcon } from "@/components/shop/GoogleIcon";
+import { CaptchaPruebaTrabajo, type SolucionCaptcha } from "@/components/ui/CaptchaPruebaTrabajo";
 import { safeRedirect } from "@/lib/safe-redirect";
 import { cn } from "@/lib/utils";
 
@@ -37,6 +38,10 @@ function AuthForm() {
   // opcional y expresa (casilla sin marcar por defecto, Ley 29733).
   const [aceptaTerminos, setAceptaTerminos] = useState(false);
   const [aceptaPublicidad, setAceptaPublicidad] = useState(false);
+  // CAPTCHA: solo aparece después de varios intentos fallidos.
+  const [mostrarCaptcha, setMostrarCaptcha] = useState(false);
+  const [captcha, setCaptcha] = useState<SolucionCaptcha | null>(null);
+  const [captchaKey, setCaptchaKey] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(
     errorCode ? (ERROR_MESSAGES[errorCode] ?? null) : null,
@@ -54,7 +59,7 @@ function AuthForm() {
     const endpoint = tab === "login" ? "/api/auth/login" : "/api/auth/register";
     const body =
       tab === "login"
-        ? { email, password }
+        ? { email, password, captcha: captcha ?? undefined }
         : { name, email, password, aceptaTerminos, aceptaPublicidad };
 
     const response = await fetch(endpoint, {
@@ -65,10 +70,15 @@ function AuthForm() {
 
     setIsLoading(false);
 
+    // Un desafío resuelto sirve una sola vez.
+    setCaptcha(null);
+    setCaptchaKey((k) => k + 1);
+
     if (!response.ok) {
       const data = await response.json().catch(() => null);
       setError(data?.detail ?? "No se pudo completar la solicitud.");
       setEsPersonal(data?.staff === true);
+      if (data?.requiereCaptcha) setMostrarCaptcha(true);
       return;
     }
 
@@ -237,7 +247,15 @@ function AuthForm() {
               </div>
             )}
 
-            <Button type="submit" disabled={isLoading} className="mt-1 w-full">
+            {tab === "login" && mostrarCaptcha && (
+              <CaptchaPruebaTrabajo key={captchaKey} onResuelto={setCaptcha} />
+            )}
+
+            <Button
+              type="submit"
+              disabled={isLoading || (tab === "login" && mostrarCaptcha && !captcha)}
+              className="mt-1 w-full"
+            >
               {isLoading
                 ? "Procesando..."
                 : tab === "login"

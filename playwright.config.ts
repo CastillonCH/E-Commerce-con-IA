@@ -53,6 +53,9 @@ export default defineConfig({
         // Las pruebas entran con las cuentas de demostración del seed; en
         // producción real esa contraseña obliga a cambiarla (staff-login).
         PERMITIR_PASSWORD_DEMO: "1",
+        // El doble factor obligatorio se prueba aparte (k-doble-factor…):
+        // las demás pruebas entran solo con contraseña.
+        EXIGIR_2FA_PERSONAL: "0",
       },
     },
   ],

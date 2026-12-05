@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { POST } from "./route";
+import { reiniciarTodosLosLimites } from "@/lib/rate-limit";
 
 function postRequest(body: unknown) {
   return new Request("http://localhost/api/auth/login", {
@@ -12,6 +13,8 @@ function postRequest(body: unknown) {
 // Pruebas de integración: findUserByEmail ya consulta PostgreSQL real
 // (ver tests/db-global-setup.ts). Se saltan sin DATABASE_URL.
 describe.skipIf(!process.env.DATABASE_URL)("POST /api/auth/login", () => {
+  beforeEach(() => reiniciarTodosLosLimites());
+
   it("permite el login de un CLIENT con credenciales correctas", async () => {
     const response = await POST(
       postRequest({
@@ -39,7 +42,7 @@ describe.skipIf(!process.env.DATABASE_URL)("POST /api/auth/login", () => {
       postRequest({ email: "admin@novastore.pe", password: "incorrecta" }),
     );
     expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({ detail: "Email o contraseña incorrectos" });
+    expect(await response.json()).toMatchObject({ detail: "Email o contraseña incorrectos" });
   });
 
   it("rechaza una contraseña incorrecta con un error genérico", async () => {
@@ -50,7 +53,7 @@ describe.skipIf(!process.env.DATABASE_URL)("POST /api/auth/login", () => {
       }),
     );
     expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({
+    expect(await response.json()).toMatchObject({
       detail: "Email o contraseña incorrectos",
     });
   });

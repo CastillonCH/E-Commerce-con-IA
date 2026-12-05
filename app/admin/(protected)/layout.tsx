@@ -14,6 +14,8 @@ export default async function AdminLayout({
   if (!session || !canManageProducts(session.role)) redirect("/admin/login");
   // Contraseña temporal (cuenta nueva o restablecida): primero la cambia.
   if (session.debeCambiarPassword) redirect("/admin/cambiar-clave");
+  // Doble factor obligatorio para el personal: primero lo configura.
+  if (session.debeConfigurar2fa) redirect("/admin/doble-factor");
 
   return (
     // En escritorio la barra lateral queda fija (sticky, alto de pantalla)

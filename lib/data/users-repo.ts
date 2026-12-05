@@ -17,6 +17,8 @@ export interface UserRecord {
   debeCambiarPassword: boolean;
   // Las sesiones emitidas antes de esta fecha ya no valen (ver lib/auth.ts).
   sesionesInvalidadasEn: Date | null;
+  // true = configuró el doble factor (código de Google Authenticator).
+  totpActivado: boolean;
 }
 
 interface UsuarioRow {
@@ -29,6 +31,7 @@ interface UsuarioRow {
   activo: boolean;
   debe_cambiar_password: boolean;
   sesiones_invalidadas_en: Date | null;
+  totp_activado: boolean;
 }
 
 function toUserRecord(row: UsuarioRow): UserRecord {
@@ -42,10 +45,11 @@ function toUserRecord(row: UsuarioRow): UserRecord {
     activo: row.activo,
     debeCambiarPassword: row.debe_cambiar_password,
     sesionesInvalidadasEn: row.sesiones_invalidadas_en,
+    totpActivado: row.totp_activado,
   };
 }
 
-const COLUMNAS = `id::text, nombre, email::text, rol, password_hash, creado_en, activo, debe_cambiar_password, sesiones_invalidadas_en`;
+const COLUMNAS = `id::text, nombre, email::text, rol, password_hash, creado_en, activo, debe_cambiar_password, sesiones_invalidadas_en, (totp_activado_en IS NOT NULL) AS totp_activado`;
 
 export async function findUserByEmail(email: string): Promise<UserRecord | null> {
   // `email` es citext en la base: la comparación ya ignora mayúsculas/minúsculas.
@@ -176,6 +180,8 @@ export interface MiembroPersonal {
   creadoEn: string;
   // null = usa el valor por defecto del servidor (MODO_CATALOGO).
   modoCarga: ModoCarga | null;
+  // true = ya configuró el doble factor.
+  dobleFactor: boolean;
 }
 
 export class PersonalError extends Error {}
@@ -191,8 +197,10 @@ export async function listPersonal(): Promise<MiembroPersonal[]> {
     ultimo_acceso: Date | null;
     creado_en: Date;
     modo_carga: ModoCarga | null;
+    doble_factor: boolean;
   }>(
-    `SELECT id::text, nombre, email::text, rol, activo, debe_cambiar_password, ultimo_acceso, creado_en, modo_carga
+    `SELECT id::text, nombre, email::text, rol, activo, debe_cambiar_password, ultimo_acceso, creado_en, modo_carga,
+            (totp_activado_en IS NOT NULL) AS doble_factor
        FROM usuarios
       WHERE rol <> 'CLIENT'
       ORDER BY activo DESC, rol, nombre`,
@@ -207,6 +215,7 @@ export async function listPersonal(): Promise<MiembroPersonal[]> {
     ultimoAcceso: row.ultimo_acceso?.toISOString() ?? null,
     creadoEn: row.creado_en.toISOString(),
     modoCarga: row.modo_carga,
+    dobleFactor: row.doble_factor,
   }));
 }
 
@@ -345,6 +354,96 @@ export async function cambiarPassword(
  */
 export async function exigirCambioDePassword(id: string): Promise<void> {
   await query(`UPDATE usuarios SET debe_cambiar_password = true WHERE id = $1`, [id]);
+}
+
+// --- Doble factor (TOTP) del personal ---------------------------------------
+// El secreto se guarda CIFRADO (lib/cifrado.ts) y los códigos de respaldo,
+// como resumen SHA-256. Ver db/migraciones/009_doble_factor_y_auditoria.sql.
+
+export interface DatosTotp {
+  secretoCifrado: string | null;
+  activado: boolean;
+  ultimoPaso: number | null;
+  codigosRespaldo: string[];
+}
+
+export async function obtenerDatosTotp(id: string): Promise<DatosTotp | null> {
+  const row = await queryOne<{ totp_secreto: string | null; activado: boolean; totp_ultimo_paso: string | null; totp_codigos_respaldo: string[] }>(
+    `SELECT totp_secreto, (totp_activado_en IS NOT NULL) AS activado, totp_ultimo_paso::text, totp_codigos_respaldo
+       FROM usuarios WHERE id = $1`,
+    [id],
+  );
+  if (!row) return null;
+  return {
+    secretoCifrado: row.totp_secreto,
+    activado: row.activado,
+    ultimoPaso: row.totp_ultimo_paso === null ? null : Number(row.totp_ultimo_paso),
+    codigosRespaldo: row.totp_codigos_respaldo,
+  };
+}
+
+/** Guarda un secreto nuevo mientras se configura (todavía sin activar). */
+export async function guardarSecretoPendiente(id: string, secretoCifrado: string): Promise<boolean> {
+  const row = await queryOne<{ id: string }>(
+    `UPDATE usuarios SET totp_secreto = $2 WHERE id = $1 AND totp_activado_en IS NULL RETURNING id::text AS id`,
+    [id, secretoCifrado],
+  );
+  return row !== null;
+}
+
+/** Confirma el doble factor con el primer código válido. */
+export async function activarTotp(id: string, paso: number, resumenesRespaldo: string[]): Promise<boolean> {
+  const row = await queryOne<{ id: string }>(
+    `UPDATE usuarios
+        SET totp_activado_en = now(), totp_ultimo_paso = $2, totp_codigos_respaldo = $3
+      WHERE id = $1 AND totp_activado_en IS NULL AND totp_secreto IS NOT NULL
+      RETURNING id::text AS id`,
+    [id, paso, resumenesRespaldo],
+  );
+  return row !== null;
+}
+
+/**
+ * Marca como usado un paso TOTP. Atómico: si dos peticiones llegan con el
+ * mismo código, solo una gana (anti-repetición).
+ */
+export async function registrarPasoTotp(id: string, paso: number): Promise<boolean> {
+  const row = await queryOne<{ id: string }>(
+    `UPDATE usuarios SET totp_ultimo_paso = $2
+      WHERE id = $1 AND (totp_ultimo_paso IS NULL OR totp_ultimo_paso < $2)
+      RETURNING id::text AS id`,
+    [id, paso],
+  );
+  return row !== null;
+}
+
+/** Gasta un código de respaldo (cada uno sirve una sola vez). */
+export async function usarCodigoRespaldo(id: string, resumen: string): Promise<number | null> {
+  const row = await queryOne<{ quedan: number }>(
+    `UPDATE usuarios SET totp_codigos_respaldo = array_remove(totp_codigos_respaldo, $2)
+      WHERE id = $1 AND $2 = ANY(totp_codigos_respaldo)
+      RETURNING cardinality(totp_codigos_respaldo) AS quedan`,
+    [id, resumen],
+  );
+  return row?.quedan ?? null;
+}
+
+export async function reemplazarCodigosRespaldo(id: string, resumenes: string[]): Promise<void> {
+  await query(`UPDATE usuarios SET totp_codigos_respaldo = $2 WHERE id = $1 AND totp_activado_en IS NOT NULL`, [id, resumenes]);
+}
+
+/**
+ * Un ADMIN restablece el doble factor de otro empleado (perdió el celular y
+ * los códigos de respaldo). Cierra sus sesiones; al volver a entrar deberá
+ * configurarlo de nuevo.
+ */
+export async function restablecerTotpMiembro(id: string, actorEmail: string): Promise<void> {
+  await actualizarMiembro(
+    id,
+    actorEmail,
+    "totp_secreto = NULL, totp_activado_en = NULL, totp_ultimo_paso = NULL, totp_codigos_respaldo = '{}', sesiones_invalidadas_en = now()",
+    [],
+  );
 }
 
 export async function registrarAcceso(id: string): Promise<void> {

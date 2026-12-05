@@ -14,7 +14,19 @@ export type Session = SessionPayload & {
   // true = entró con una contraseña temporal y debe cambiarla antes de
   // usar el panel (ver app/admin/(protected)/layout.tsx).
   debeCambiarPassword?: boolean;
+  // true = personal que todavía no configuró el doble factor (obligatorio):
+  // solo puede entrar a /admin/doble-factor.
+  debeConfigurar2fa?: boolean;
 };
+
+/**
+ * Doble factor obligatorio para el personal (ADMIN y CATALOGO). Se puede
+ * apagar con EXIGIR_2FA_PERSONAL=0 (solo lo hacen las pruebas E2E, que usan
+ * las cuentas de demostración).
+ */
+export function exigir2faPersonal(): boolean {
+  return process.env.EXIGIR_2FA_PERSONAL !== "0";
+}
 
 /** Personal de NovaStore: entra al panel y gestiona productos. */
 export function canManageProducts(role: UserRole | null): boolean {
@@ -56,7 +68,12 @@ export const getSession = cache(async (): Promise<Session | null> => {
     if (session.iat === undefined || session.iat < corte) return null;
   }
 
-  return { ...session, name: usuario.nombre, debeCambiarPassword: usuario.debeCambiarPassword };
+  return {
+    ...session,
+    name: usuario.nombre,
+    debeCambiarPassword: usuario.debeCambiarPassword,
+    debeConfigurar2fa: usuario.role !== "CLIENT" && exigir2faPersonal() && !usuario.totpActivado,
+  };
 });
 
 /**
@@ -71,7 +88,7 @@ export async function getStaffSession(
   roles: Array<"ADMIN" | "CATALOGO"> = ["ADMIN", "CATALOGO"],
 ): Promise<StaffSession | null> {
   const session = await getSession();
-  if (!session || session.debeCambiarPassword) return null;
+  if (!session || session.debeCambiarPassword || session.debeConfigurar2fa) return null;
   if (session.role === "CLIENT" || !roles.includes(session.role)) return null;
   return session as StaffSession;
 }
