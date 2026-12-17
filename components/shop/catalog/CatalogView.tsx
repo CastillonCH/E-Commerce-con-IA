@@ -26,11 +26,6 @@ export interface EnlaceAlcance {
   activo: boolean;
 }
 
-// Vista de listado estilo Falabella (ruta de navegación, filtros a la
-// izquierda, orden y paginación arriba, grilla de productos). La usan el
-// catálogo completo (/productos) y las páginas de departamento/categoría:
-// cada una decide qué productos entran ("enAlcance") y qué enlaces de
-// alcance mostrar (departamentos o categorías).
 export function CatalogView({
   titulo,
   subtitulo,

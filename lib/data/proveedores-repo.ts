@@ -2,11 +2,6 @@ import "server-only";
 import type { Proveedor } from "@/types";
 import { query, queryOne, isPgError, PG_ERROR } from "@/lib/db";
 
-// Proveedores: las empresas a las que NovaStore compra la mercadería. Son
-// solo datos (contacto, RUC) para el personal; no inician sesión ni deciden
-// si un producto se vende. Desactivar un proveedor no saca sus productos de
-// la tienda: el stock que ya se compró se sigue vendiendo.
-
 interface ProveedorRow {
   id: string;
   nombre: string;

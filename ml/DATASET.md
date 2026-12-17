@@ -1,7 +1,7 @@
 # Dataset de entrenamiento — fuentes, licencias y limitaciones
 
 Lo arma `ml/preparar_dataset.py` (orquestador) con `ml/fuentes_datos.py`
-(una función por fuente). Cómo correrlo: `docs/ENTRENAMIENTO_LOCAL.md`.
+(una función por fuente).
 
 ## Por qué hay tres fuentes y no una
 
@@ -180,9 +180,8 @@ niega a partir y explica por qué (la corrida anterior había bajado ese
 mínimo a 3, lo que dejaba clases con 1 ejemplo de test).
 
 **Importante:** al cambiar el dataset cambió la partición, así que las
-métricas nuevas no son directamente comparables con las del PR #5. Para
-compararlas de forma justa, `docs/MEJORA_MODELOS_IA.md` reporta también
-el baseline viejo reproducido sobre la partición nueva.
+métricas nuevas no son directamente comparables con las de la partición
+anterior.
 
 ## Reproducibilidad: versiones fijadas (`requirements.txt`)
 

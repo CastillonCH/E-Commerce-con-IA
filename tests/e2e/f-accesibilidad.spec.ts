@@ -13,9 +13,6 @@ interface AxeViolation {
   description: string;
 }
 
-// Solo falla ante violaciones "critical" o "serious": un hallazgo "moderate"
-// o "minor" se reporta pero no bloquea el pipeline, para no acoplar el CI a
-// cada detalle cosmético de contraste de axe-core.
 async function runAxe(page: Page): Promise<AxeViolation[]> {
   await page.addScriptTag({ content: AXE_SOURCE });
   return page.evaluate(async () => {
@@ -32,13 +29,6 @@ function hasBlockingViolations(violations: AxeViolation[]): boolean {
 }
 
 test.describe("f. Accesibilidad (axe-core)", () => {
-  // Las tarjetas de producto entran con una animación de fade-in
-  // (animate-[fade-up_...]); si axe analiza la página a mitad de esa
-  // transición, reporta contraste insuficiente sobre colores que todavía
-  // están en su estado intermedio (opacity < 1), no sobre el color final
-  // ya renderizado. Emular prefers-reduced-motion activa la regla global
-  // de app/globals.css que colapsa esas animaciones a ~0, evitando ese
-  // falso positivo y, de paso, probando el modo de movimiento reducido.
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
   });

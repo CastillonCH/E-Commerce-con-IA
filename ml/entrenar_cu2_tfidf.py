@@ -1,16 +1,4 @@
-"""CU2 — baseline TF-IDF + Regresión logística (cu2-tfidf-logreg-v1).
-
-Sigue siendo una regresión logística (es el baseline que nombra el informe y
-contra el que BETO tiene que ganar), pero con mejoras estándar:
-  - TF-IDF sublineal de palabras (1-2 gramas) + de caracteres (2-5 gramas):
-    los n-gramas de caracteres aguantan errores de tipeo, plurales y
-    palabras que el traductor dejó a medias.
-  - C (regularización) elegido en VALIDACIÓN, nunca en test.
-  - class_weight="balanced" por el desbalance entre clases.
-
-Uso (PowerShell, desde la carpeta ml):
-    .\\.venv\\Scripts\\python.exe entrenar_cu2_tfidf.py
-"""
+"""CU2 — baseline TF-IDF + Regresión logística (cu2-tfidf-logreg-v1)."""
 
 from __future__ import annotations
 
@@ -58,9 +46,6 @@ def main() -> None:
     train, val, test = cargar_particiones(args.datos)
     print(f"[DATOS] train={len(train)} | val={len(val)} | test={len(test)}")
 
-    # Se entrena con los NOMBRES de categoría (no enteros): ai-service usa
-    # pipeline.classes_ para nombrar cada probabilidad y mapearla a su
-    # indice_clase.
     mejor = None
     for con_caracteres in (False, True):
         for C in (1.0, 5.0, 20.0):

@@ -30,9 +30,6 @@ const EmbeddingSchema = z.object({
   vector: z.array(z.number()),
 });
 
-// Mismo contrato que ai-service/app/esquemas.py::ClasificarResponse —
-// validado con Zod porque viene de un servicio externo (aunque sea "el
-// nuestro"), nunca se confía en la forma de un JSON ajeno sin verificar.
 const ClasificarResponseSchema = z.object({
   modo: z.enum(["real", "demo"]),
   latencia_ms: z.number(),
@@ -54,13 +51,6 @@ export interface ClasificarProductoInput {
   imagen: File;
 }
 
-/**
- * Llama a POST /clasificar de ai-service. Lanza (no devuelve null) si
- * algo falla — el llamador (Server Action de alta de producto) decide
- * cómo degradar: "nunca bloquees al personal" significa que el producto
- * se guarda igual, sin predicción, con un aviso — ver
- * app/admin/(protected)/productos/actions.ts.
- */
 export async function clasificarProducto(
   input: ClasificarProductoInput,
 ): Promise<ClasificarResponse> {
@@ -129,8 +119,6 @@ export interface AIServiceHealth {
   modelosCargados: string[];
 }
 
-/** Usado por /admin/modelos — nunca lanza: si no se puede alcanzar el
- * servicio, devuelve null (la página lo muestra como "fuera de línea"). */
 export async function obtenerSaludIA(): Promise<AIServiceHealth | null> {
   const env = getServerEnv();
   if (!env.AI_SERVICE_URL) return null;

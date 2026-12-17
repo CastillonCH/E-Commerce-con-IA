@@ -3,11 +3,6 @@ import type { NextConfig } from "next";
 const azureBlobHostname = process.env.AZURE_BLOB_HOSTNAME;
 const isDev = process.env.NODE_ENV !== "production";
 
-// Solo en desarrollo: sin Azure Blob, lib/storage.ts guarda las fotos en
-// public/uploads/ con URL absoluta http://localhost:..., y los datos de
-// prueba usan https://example.com. En producción el optimizador de
-// imágenes NO debe poder leer IPs locales (riesgo de SSRF, ver
-// images.dangerouslyAllowLocalIP en la documentación de Next 16).
 const imagenesSoloDev = isDev
   ? [
       { protocol: "http" as const, hostname: "localhost" },
@@ -30,9 +25,6 @@ const CSP = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
-  // El círculo "N" de desarrollo tapaba la cuenta del panel (abajo a la
-  // izquierda). Solo existe con `npm run dev`; los errores de compilación
-  // se siguen mostrando en pantalla igual.
   devIndicators: false,
   images: {
     dangerouslyAllowLocalIP: isDev,

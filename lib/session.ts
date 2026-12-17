@@ -3,20 +3,9 @@ import { SignJWT, jwtVerify, type JWTPayload } from "jose";
 import type { UserRole } from "@/types";
 import { getServerEnv } from "@/lib/env.server";
 
-/**
- * Único lugar que firma/verifica el JWT de sesión. Cuando exista el backend
- * en FastAPI, el token lo emitirá él (mismo secreto compartido o JWKS); esta
- * función `verifySession` seguirá siendo la única que Next.js necesita tocar
- * para dejar de confiar en una cookie sin firmar y empezar a verificar un
- * token real, sin cambiar ningún llamador (`lib/auth.ts`, `proxy.ts`).
- */
-
 const ALGORITHM = "HS256";
 const VALID_ROLES: UserRole[] = ["ADMIN", "CATALOGO", "CLIENT"];
 
-// El personal (ADMIN/CATALOGO) tiene una sesión más corta que el cliente: su
-// cookie da acceso al panel (pedidos, clientes, productos), así que si se
-// olvida abierta en una PC compartida o alguien la copia, sirve menos tiempo.
 const HORAS_SESION: Record<UserRole, number> = { ADMIN: 2, CATALOGO: 2, CLIENT: 8 };
 
 export function sessionMaxAgeSeconds(role: UserRole): number {
@@ -55,12 +44,6 @@ export async function signSession(payload: SessionPayload): Promise<string> {
     .sign(getSecretKey());
 }
 
-/**
- * Verifica la firma y la expiración del JWT. Cualquier cookie manipulada a
- * mano, expirada o firmada con otro secreto devuelve `null` en vez de un
- * objeto de sesión — a diferencia del `readSession` anterior, que solo
- * decodificaba base64 sin comprobar nada.
- */
 export async function verifySession(
   token: string | undefined,
 ): Promise<SessionPayload | null> {

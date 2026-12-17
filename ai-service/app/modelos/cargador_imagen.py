@@ -83,9 +83,6 @@ def _construir_arquitectura(arquitectura: str, num_clases: int) -> nn.Module:
 
 
 def cargar(ruta_checkpoint, codigo: str, arquitectura: str) -> ModeloImagen:
-    # weights_only=True: el checkpoint es {"modelo": state_dict, "clases":
-    # list[str]} nada más — no hace falta deserializar pickle arbitrario,
-    # y es la recomendación actual de seguridad de PyTorch para torch.load.
     estado = torch.load(ruta_checkpoint, map_location="cpu", weights_only=True)
     clases: list[str] = list(estado["clases"])
     validar_clases(clases, f"{codigo} ({ruta_checkpoint})")

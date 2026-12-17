@@ -1,13 +1,4 @@
-"""Dataset de imagen de la iteración 9 (solo CU1).
-
-Entrenamiento = el de la iteración 7 (ml/datos_it7/train.csv)
-              + el zip "dataset_retail_real" del equipo (≈20 800 fotos ya ordenadas
-                en las 21 categorías: Open Images V7, ABO, Fashion Product Images,
-                LEGO y Hot Wheels de Roboflow).
-Validación y prueba: las mismas 980 / 981 de siempre. Como ABO y Fashion
-Product Images también son fuentes de validación y prueba, se descarta toda
-foto casi idéntica (dHash <= 6) a una de validación o prueba.
-"""
+"""Dataset de imagen de la iteración 9 (solo CU1)."""
 from __future__ import annotations
 import json, sys
 from pathlib import Path

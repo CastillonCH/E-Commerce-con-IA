@@ -1,13 +1,6 @@
 """Copia los modelos entrenados de ml/modelos/<codigo>/ a
 ai-service/models/<codigo>/ con exactamente los nombres de archivo que
 carga ai-service (app/modelos/registro.py).
-
-Antes el script de imagen copiaba resnet50.pt a ai-service/app/modelos/,
-una carpeta que ai-service no lee: el servicio seguía en modo demo aunque
-hubiera un modelo entrenado.
-
-Uso (PowerShell, desde la carpeta ml):
-    .\\.venv\\Scripts\\python.exe exportar_a_ai_service.py
 """
 
 from __future__ import annotations

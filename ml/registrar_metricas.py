@@ -1,17 +1,6 @@
 """Registra en modelos_ia las métricas de VALIDACIÓN y de PRUEBA de cada
 modelo, con nombres que no se pueden confundir, y deja en producción los
 tres modelos que usa la fusión (ResNet-50 + EfficientNet-B0 + BETO).
-
-Las métricas se recalculan desde las probabilidades que guardó cada
-entrenamiento (probs_val.npy y probs_test.npy), así validación y prueba
-salen del mismo lugar y con la misma fórmula. La fusión usa exactamente
-la fórmula del microservicio (ai-service/app/main.py::fusionar).
-
-Genera ml/modelos/registro_metricas.sql (no toca la base: se ejecuta con psql).
-
-Uso, desde la raíz del proyecto:
-    python ml/registrar_metricas.py
-    psql -v ON_ERROR_STOP=1 -d <tu_base> -f ml/modelos/registro_metricas.sql
 """
 
 from __future__ import annotations

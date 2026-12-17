@@ -10,9 +10,6 @@ interface AdminProductsPageProps {
   searchParams: Promise<{ estado?: string }>;
 }
 
-// El personal ve TODO el catálogo, en pestañas por estado: lo publicado,
-// lo que espera revisión, lo rechazado (con su motivo), lo pausado y lo
-// archivado. Antes solo se veía lo publicado y el resto quedaba invisible.
 export default async function AdminProductsPage({ searchParams }: AdminProductsPageProps) {
   const { estado: estadoParam } = await searchParams;
   const estado = esEstadoProducto(estadoParam) ? estadoParam : "publicado";

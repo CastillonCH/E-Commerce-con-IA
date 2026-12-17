@@ -5,7 +5,7 @@ de editar este archivo para regenerarlos.
 Los notebooks 01-03 son envoltorios finos de los scripts de entrenamiento
 (entrenar_cu2_tfidf.py, entrenar_cu2_beto.py, entrenar_cu1.py,
 evaluar_fusion.py): así hay UN solo lugar con la lógica de entrenamiento,
-y Colab y una PC local (docs/ENTRENAMIENTO_LOCAL.md) entrenan exactamente
+y Colab y una PC local entrenan exactamente
 lo mismo.
 """
 
@@ -191,8 +191,8 @@ Modelo simple de referencia para texto. La meta del OE2 es que BETO
 bien hecha: TF-IDF de palabras (1-2 gramas) y de caracteres (2-5 gramas),
 `C` elegido en validación y pesos de clase balanceados.
 
-Corre `entrenar_cu2_tfidf.py` (la misma lógica que en una PC local, ver
-`docs/ENTRENAMIENTO_LOCAL.md`). Tarda unos minutos y no necesita GPU.""")
+Corre `entrenar_cu2_tfidf.py` (la misma lógica que en una PC local).
+Tarda unos minutos y no necesita GPU.""")
     code(nb, CELDA_INSTALAR)
     code(nb, CELDA_MODO_RAPIDO)
     md(nb, "## Entrenar y evaluar en el conjunto de PRUEBA")
@@ -214,8 +214,7 @@ superar al baseline del notebook 01.
 Corre `entrenar_cu2_beto.py`: hasta 15 épocas con early stopping
 (paciencia 3) sobre el F1-macro de validación, cabeza con LR 10x mayor
 que el encoder, pérdida con pesos por clase + label smoothing, warmup +
-decaimiento lineal y fp16 en GPU. Ver por qué en
-`docs/MEJORA_MODELOS_IA.md`.
+decaimiento lineal y fp16 en GPU.
 
 Tiempo estimado con GPU T4: del orden de 15-30 minutos.""")
     code(nb, CELDA_INSTALAR)

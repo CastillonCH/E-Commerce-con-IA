@@ -29,19 +29,6 @@ import {
   getCategoriaManualNombre,
 } from "@/lib/data/products-repo";
 
-// Construye una respuesta de ai-service mínima pero completa — el mismo
-// contrato que valida lib/ai-client.ts (ClasificarResponseSchema). Usarla
-// en vez de pegar el objeto literal en cada test evita que un campo
-// obligatorio quede desalineado entre tests sin que nadie lo note.
-// La similitud de coseno de pgvector solo mira la DIRECCIÓN del vector, no
-// su magnitud — un vector uniforme como Array(n).fill(0.01) y otro
-// Array(n).fill(0.5) apuntan exactamente a la misma dirección (similitud
-// 1.0), así que dos llamadas sin relación entre sí con un vector "de
-// relleno" fijo colisionarían como si fueran duplicados (se detectó así:
-// CI con pgvector real hizo que el test de CU5 fallara porque el producto
-// "distinto" de la pareja casi idéntica quedaba opacado por todos los
-// demás productos del archivo que comparten el mismo vector de relleno
-// por defecto). Un vector aleatorio por llamada evita esa colisión.
 function vectorAleatorio(dimension: number): number[] {
   return Array.from({ length: dimension }, () => Math.random());
 }
@@ -113,10 +100,6 @@ describe.skipIf(!process.env.DATABASE_URL)(
     const envOriginal = { ...process.env };
 
     afterEach(() => {
-      // OJO: `process.env.X = undefined` en vez de borrar la clave la deja
-      // como la STRING "undefined" (process.env solo guarda strings) — eso
-      // rompe la próxima llamada a getServerEnv() con un error de Zod
-      // críptico. Hay que borrar la clave de verdad si no tenía valor.
       if (envOriginal.REVIEW_POLICY === undefined) delete process.env.REVIEW_POLICY;
       else process.env.REVIEW_POLICY = envOriginal.REVIEW_POLICY;
 
@@ -196,9 +179,6 @@ describe.skipIf(!process.env.DATABASE_URL)(
     });
 
     describe("updateProductRecord: cambios menores directo, importantes a revisión", () => {
-      // Producto propio de estos tests (publicado por la IA con política
-      // "umbral"), para no sacar de la tienda a los productos semilla que
-      // usan los demás tests y los E2E.
       async function crearPublicado(nombre: string): Promise<string> {
         process.env.REVIEW_POLICY = "umbral";
         process.env.REVIEW_THRESHOLD = "0.75";
@@ -561,9 +541,6 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
         const pending = await listPendingReview();
         const entry = pending.find((p) => p.product.id === result.productId);
-        // La fila que muestra listPendingReview es la de mayor confianza
-        // entre los modelos — acá ambos modelos de prueba tienen la misma
-        // confianza (0.8), así que debe aparecer esa.
         expect(entry?.confidence).toBe(0.8);
       });
 
@@ -584,8 +561,6 @@ describe.skipIf(!process.env.DATABASE_URL)(
 
         const pending = await listPendingReview();
         const entry = pending.find((p) => p.product.id === result.productId);
-        // La sugerencia (resultado fusionado) se guarda en el producto
-        // (migración 006): es la misma que vio quien lo cargó.
         expect(entry?.origen).toBe("ia");
         expect(entry?.confidence).toBe(0.4);
         expect(entry?.product.categoria_ia).toBe("Audio y audífonos");
@@ -596,10 +571,6 @@ describe.skipIf(!process.env.DATABASE_URL)(
       it("detecta dos productos de la misma marca con nombres casi idénticos", async () => {
         process.env.REVIEW_POLICY = "umbral";
         process.env.REVIEW_THRESHOLD = "0.75";
-        // listPossibleDuplicates solo mira el catálogo PUBLICADO
-        // (v_productos_tienda) — hay que publicar de verdad, no alcanza con
-        // crearlos. modo "demo" (no persiste predicciones_ia/embeddings)
-        // para no depender de producto_embeddings/pgvector en este test.
         const publicada = (categoria: string) =>
           clasificacionFalsa({ categoria, confianza: 0.95, modo: "demo" });
 
@@ -681,10 +652,6 @@ describe.skipIf(!process.env.DATABASE_URL)(
         );
         expect(par).toBeDefined();
         expect(par!.estado).toBe("pendiente");
-        // duplicados_detectados.id es bigint (llega como texto de pg): tiene
-        // que salir como número, o resolveDuplicateAction (z.number()) lo
-        // rechaza con "Datos inválidos" y los botones de /admin/duplicados
-        // no hacen nada.
         expect(typeof par!.id).toBe("number");
 
         // Confirmar archiva la copia más nueva (b se creó después que a).

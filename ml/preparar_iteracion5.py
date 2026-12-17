@@ -1,14 +1,4 @@
-"""Dataset de la iteración 5: datos nuevos para LAS 21 categorías.
-
-Parte del entrenamiento de la iteración 4 (ml/datos_it4/train.csv, que ya
-trae 1 400 productos de Amazon Reviews 2023 para las 6 clases pequeñas) y
-agrega ~200 productos nuevos por cada una de las otras 15 categorías y 100
-más por cada una de las 6 pequeñas. Misma fuente y mismos controles
-anti-fuga que ml/preparar_iteracion4.py; validación y prueba sin cambios.
-
-Uso, desde la raíz del proyecto:
-    python ml/preparar_iteracion5.py
-"""
+"""Dataset de la iteración 5: datos nuevos para LAS 21 categorías."""
 
 from __future__ import annotations
 

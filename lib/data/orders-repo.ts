@@ -22,8 +22,6 @@ interface PedidoRow {
   items: OrderItem[];
 }
 
-// pedidos.codigo (no el id interno bigint) es el identificador que usa todo
-// el frontend ("PED-..."): URLs de confirmación, /admin/pedidos, etc.
 const SELECT_PEDIDOS = `
   SELECT
     pe.codigo                AS id,
@@ -87,10 +85,6 @@ export interface CreateOrderInput {
   items: { productId: string; cantidad: number }[];
 }
 
-// Delega en fn_crear_pedido(): la base ignora cualquier nombre/precio que
-// mande el cliente y toma nombre, precio, stock e imagen directo de
-// `productos` (trg_pedido_items_antes) — por eso aquí solo se envían
-// productId y cantidad, nunca un precio de confianza del cliente.
 export async function createOrder(input: CreateOrderInput): Promise<Order> {
   const cliente = await queryOne<{ id: string }>(
     `SELECT id::text AS id FROM usuarios WHERE email = $1`,

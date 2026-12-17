@@ -1,9 +1,3 @@
-// Metas del proyecto (objetivos específicos) y lectura de las métricas guardadas en
-// modelos_ia.metricas, separando VALIDACIÓN y PRUEBA.
-//
-// Convención (ml/registrar_metricas.py): val_accuracy / val_f1_macro y
-// test_accuracy / test_f1_macro. Las filas anteriores usaban accuracy /
-// f1_macro para validación y test_* para prueba: también se leen.
 
 export type Conjunto = "val" | "test";
 

@@ -12,9 +12,6 @@ const placeOrderSchema = z.object({
     telefono: z.string().trim().min(1),
   }),
   metodoPago: z.enum(["tarjeta", "yape_plin", "contraentrega"]),
-  // Solo productId + cantidad: el precio y el nombre los toma la base de
-  // datos directo de `productos`, nunca de lo que mande el cliente (ver
-  // lib/data/orders-repo.ts).
   items: z
     .array(
       z.object({

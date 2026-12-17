@@ -1,18 +1,5 @@
 """Fusión imagen + texto, con la MISMA fórmula que usa ai-service
 (app/main.py, fusionar):
-
-    P = peso_imagen * promedio(modelos de imagen) + (1 - peso_imagen) * P_texto
-
-Elige peso_imagen en VALIDACIÓN (barrido de 0 a 1 cada 0.05) y reporta
-test. El valor elegido es el que va en PESO_FUSION_IMAGEN de
-ai-service/.env.
-
-Lee las probabilidades que guardó cada script de entrenamiento
-(probs_val.npy / probs_test.npy, ya en el orden de la taxonomía), así que
-no vuelve a correr ningún modelo.
-
-Uso (PowerShell, desde la carpeta ml):
-    .\\.venv\\Scripts\\python.exe evaluar_fusion.py
 """
 
 from __future__ import annotations

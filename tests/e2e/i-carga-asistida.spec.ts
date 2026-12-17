@@ -1,9 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// "La IA primero": quien carga sube la foto, escribe nombre y descripción,
-// y la IA (aquí el mock, en modo demo) propone departamento y categoría
-// ANTES de guardar. La persona solo confirma o corrige.
-
 async function entrarComo(page: Page, email: string, destino: RegExp) {
   await page.goto("/admin/login");
   await page.locator("#email").fill(email);

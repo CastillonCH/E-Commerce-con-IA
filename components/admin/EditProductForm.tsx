@@ -102,8 +102,6 @@ export function EditProductForm({
       return;
     }
 
-    // Se reemplazó la foto: se volvió a clasificar — se queda en esta
-    // página para mostrar el panel antes de navegar (F4.3/F4.4).
     if (result.resultado) setResultado(result.resultado);
     setCategoriaElegida(values.categoriaManual);
     setVolvioARevision(Boolean(result.pendingReview));

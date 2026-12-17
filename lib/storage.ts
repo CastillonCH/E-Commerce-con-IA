@@ -4,9 +4,6 @@ import { mkdir, unlink, writeFile } from "fs/promises";
 import path from "path";
 import { APP_CONFIG } from "./config";
 
-// Antes esto lo hacía el servicio de IA (ver la Fase 7 del refactor
-// anterior); ahora que la IA es un microservicio Python aparte que solo
-// clasifica, guardar la foto es trabajo de Next — ver docs/ARQUITECTURA_IA.md.
 const TIPOS_PERMITIDOS: Record<string, string> = {
   "image/png": "png",
   "image/jpeg": "jpg",
@@ -35,29 +32,14 @@ export async function guardarImagenProducto(archivo: File): Promise<string> {
     return subirAAzureBlob(connectionString, nombreArchivo, buffer, archivo.type);
   }
 
-  // Desarrollo local: public/uploads/ queda fuera de git (ver .gitignore)
-  // — nunca usar esto en producción, el disco de un contenedor no es
-  // persistente ni se comparte entre réplicas.
   const carpeta = path.join(process.cwd(), "public", "uploads", "productos");
   await mkdir(carpeta, { recursive: true });
   await writeFile(path.join(carpeta, nombreArchivo), buffer);
-  // producto_imagenes.url exige una URL absoluta (ver migración 001) — una
-  // ruta relativa como "/uploads/..." nunca la cumple, con o sin https.
   return `${APP_CONFIG.siteUrl}/uploads/productos/${nombreArchivo}`;
 }
 
-// Nombre de archivo que genera guardarImagenProducto: <uuid>.<ext>. Solo se
-// borran archivos con esta forma exacta (nunca una ruta armada con lo que
-// venga en la URL, para no salir de la carpeta de fotos).
 const NOMBRE_SUBIDO = /\/(?:uploads\/)?productos\/([0-9a-f-]{36}\.(?:png|jpg|webp))$/i;
 
-/**
- * Borra la foto de un producto que se eliminó definitivamente. Solo toca
- * fotos que subió la propia app (public/uploads/productos o el contenedor
- * "productos" de Azure); una URL externa (p. ej. las de Unsplash de los
- * datos semilla) se ignora. Nunca lanza: si no se puede borrar, queda un
- * archivo huérfano, no un producto a medio eliminar.
- */
 export async function eliminarImagenProducto(url: string): Promise<void> {
   let ruta: string;
   try {

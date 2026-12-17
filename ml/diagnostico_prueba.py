@@ -1,21 +1,4 @@
-"""Diagnóstico de la IA tal como la usa la tienda, con el conjunto de PRUEBA.
-
-Manda cada producto de ml/datos/test.csv (981, nunca vistos al entrenar) al
-endpoint POST /clasificar del microservicio, en el mismo proceso (sin
-levantar el servidor), con los modelos de ai-service/models y el peso de
-fusión de ai-service/.env. Así se mide exactamente lo que ve quien carga.
-
-Genera en ml/modelos/diagnostico/:
-  resumen.json        accuracy y F1-macro de la fusión y de cada modelo
-  por_clase.csv       precisión, recall, F1 y ejemplos por categoría
-  confusiones.csv     los pares (real → predicha) que más se repiten
-  por_confianza.csv   cuánto acierta según la confianza (umbral de revisión)
-  errores.csv         cada producto mal clasificado, con lo que dijo cada modelo
-
-Uso, desde la raíz del proyecto (con las dependencias de ai-service):
-    python ml/diagnostico_prueba.py            # las 981
-    python ml/diagnostico_prueba.py --limite 50
-"""
+"""Diagnóstico de la IA tal como la usa la tienda, con el conjunto de PRUEBA."""
 
 from __future__ import annotations
 

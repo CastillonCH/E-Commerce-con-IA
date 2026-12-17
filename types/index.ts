@@ -1,7 +1,5 @@
 import type { Departamento } from "@/lib/taxonomy";
 
-// ADMIN: todo el panel. CATALOGO: personal que carga y mantiene productos.
-// CLIENT: comprador. NovaStore es un e-commerce: no hay vendedores externos.
 export type UserRole = "ADMIN" | "CATALOGO" | "CLIENT";
 
 export type { Departamento };
@@ -28,11 +26,6 @@ export interface AITopK {
   prob: number;
 }
 
-// Resultado fusionado (imagen+texto) que devuelve ai-service — ver
-// ai-service/app/esquemas.py::ResultadoClasificacion. `confidence` en vez
-// de `accuracy`: accuracy es una métrica del MODELO (qué tan bien
-// clasifica en general, medida en el conjunto de prueba), confidence es
-// la probabilidad de ESTA predicción puntual — nunca fueron lo mismo.
 export interface AIResultado {
   categoria: string;
   confidence: number;

@@ -1,11 +1,5 @@
 """Utilidades compartidas por los scripts de entrenamiento (entrenar_*.py,
 evaluar_fusion.py, exportar_a_ai_service.py).
-
-Regla importante: las clases SIEMPRE van en el orden de la taxonomía
-(mapeo_categorias.CATEGORIAS = categorias.indice_clase 0..20 en la base y
-ai-service/app/config.py). Antes los scripts usaban
-sorted(train["categoria"].unique()) — orden alfabético — y eso desalinea
-el índice de salida del modelo con el indice_clase que espera ai-service.
 """
 
 from __future__ import annotations
@@ -177,7 +171,7 @@ def _sql_jsonb(valor: dict) -> str:
 
 def escribir_sql_registro(carpeta: Path, codigo: str, m: dict, hiperparametros: dict, ruta_artefacto: str) -> Path:
     """UPDATE sobre novastore.modelos_ia con las métricas REALES de test.
-    Correrlo contra tu PostgreSQL (pgAdmin o psql) — ver docs/ENTRENAMIENTO_LOCAL.md."""
+    Correrlo contra PostgreSQL (pgAdmin o psql)."""
     compacto = {k: v for k, v in m.items() if k != "reporte_por_clase"}
     sql = (
         "UPDATE novastore.modelos_ia\n"
@@ -217,9 +211,6 @@ def cargar_estado(carpeta: Path) -> dict | None:
     ruta = carpeta / NOMBRE_ESTADO
     if not ruta.exists():
         return None
-    # weights_only=False: es un archivo que escribió este mismo script en
-    # tu disco (incluye el estado de numpy, que no es un tensor); nunca
-    # cargues así un archivo de origen desconocido.
     estado = torch.load(ruta, map_location="cpu", weights_only=False)
     random.setstate(estado["rng"]["python"])
     np.random.set_state(estado["rng"]["numpy"])

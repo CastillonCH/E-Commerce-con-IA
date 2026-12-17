@@ -2,9 +2,6 @@
 en MODO_RAPIDO sin depender de que 00_preparar_dataset.ipynb ya haya
 corrido (p. ej. al verificarlos localmente, sin Drive). Si ya existen
 train.csv/val.csv/test.csv en la carpeta de datos, no hace nada.
-
-NO usar esto para entrenar de verdad — es solo plomería de prueba: texto
-genérico por categoría e imágenes de un solo color, sin señal real.
 """
 
 from pathlib import Path

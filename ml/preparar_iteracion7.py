@@ -1,12 +1,4 @@
-"""Dataset de imagen de la iteración 7 (solo CU1).
-
-Entrenamiento = el de la iteración 6 (ml/datos_it6/train.csv)
-              + 4 187 fotos reales ordenadas por categoría (zip "imagenes limpias")
-              + 547 fotos sueltas etiquetadas a mano (zip "fotos de entrenamiento").
-Las fotos nuevas no traen texto: sirven solo para las redes de imagen.
-Validación y prueba: las mismas 980 / 981 de siempre. Se descartan fotos
-casi idénticas (dHash <= 6) a una de validación o prueba.
-"""
+"""Dataset de imagen de la iteración 7 (solo CU1)."""
 from __future__ import annotations
 import json, sys
 from pathlib import Path

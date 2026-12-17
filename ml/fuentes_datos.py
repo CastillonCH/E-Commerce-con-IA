@@ -1,26 +1,4 @@
-"""Fuentes de datos para el dataset de entrenamiento de CU1/CU2.
-
-Cada fuente se recorre en dos pasos para no descargar más de lo necesario:
-  1. `candidatos_*()` lee SOLO texto/categoría y devuelve un DataFrame con
-     una fila por producto mapeado a una de las 21 categorías de NovaStore.
-  2. `guardar_imagenes_*()` baja la imagen solo de las filas que
-     preparar_dataset.py terminó eligiendo.
-
-Fuentes (licencias verificadas — ver ml/DATASET.md):
-  - shopify: Shopify/product-catalogue (Hugging Face, Apache-2.0). Se usan
-    sus DOS splits (train y test, 48 289 productos); antes solo se usaba
-    train y eso dejaba fuera ~20% de los ejemplos de las clases débiles.
-  - moda_kaggle: Fashion Product Images (Small), Param Aggarwal, licencia
-    MIT (Kaggle), espejo en Hugging Face ashraq/fashion-product-images-small.
-    Imágenes de 60x80 px: preparar_dataset.py y entrenar_cu1.py compensan
-    esa diferencia de resolución (ver DATASET.md, "Sesgo por fuente").
-  - abo: Amazon Berkeley Objects (CC BY 4.0), metadatos e imágenes "small"
-    descargados archivo por archivo desde su bucket público de S3 (no hace
-    falta bajar los tar de varios GB).
-
-Columnas de los candidatos: fuente, ref, titulo, descripcion, categoria,
-idioma ("es" si el título ya viene en español, None si no se sabe).
-"""
+"""Fuentes de datos para el dataset de entrenamiento de CU1/CU2."""
 
 from __future__ import annotations
 
@@ -226,12 +204,6 @@ def guardar_imagenes_moda(seleccion: pd.DataFrame, carpeta: Path) -> dict[str, s
 
 # --- Amazon Berkeley Objects (CC BY 4.0) ------------------------------------------
 
-# product_type de ABO -> categoría, con un filtro opcional sobre el nombre
-# del producto. Revisado contra nombres reales: RECREATION_BALL mezcla
-# balones con medicine balls de gimnasio, y TOY_FIGURE/TOYS_AND_GAMES son
-# casi todos peluches (Jam & Honey) — por eso los filtros. Se dejaron FUERA
-# a propósito: NOTEBOOK_COMPUTER/PERSONAL_COMPUTER/COMPUTER (traen cables,
-# hubs y brazos de monitor) y NON_RIDING_TOY_VEHICLE (traía baterías).
 _PATRON_BALON = re.compile(r"\b(soccer|football|basketball|volleyball|rugby|handball|bal[oó]n|pelota de f[uú]tbol)\b", re.I)
 _PATRON_NO_BALON = re.compile(r"\b(medicine|slam|wall ball|stability|exercise|yoga|massage|stress|goal|pump|bag|net)\b", re.I)
 _PATRON_PELUCHE = re.compile(r"(jam (&|and) honey|teddy|plush|soft toy|stuffed|peluche)", re.I)

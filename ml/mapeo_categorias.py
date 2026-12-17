@@ -1,27 +1,9 @@
 """Mapeo explícito de la taxonomía de Google/Shopify (`ground_truth_category`,
 jerárquica, separada por " > ") a las 21 categorías de NovaStore.
-
-Cómo se construyó: se muestrearon ~1900 filas reales de
-`Shopify/product-catalogue` (vía la API pública de datasets-server de
-Hugging Face) para confirmar qué prefijos existen de verdad en el dataset
-antes de escribir este mapeo — no es una adivinanza. Los prefijos
-marcados `# confirmado en muestra` aparecieron tal cual en esa muestra;
-el resto se infiere de la taxonomía estándar de Google Product Taxonomy
-(pública, https://support.google.com/merchants/answer/6324436), que es
-la que usa este dataset, pero no se vieron en la muestra de ~1900 filas
-(el dataset completo tiene 48 289 filas con una cola larga de miles de
-categorías distintas).
-
-Es un mapeo REVISABLE a propósito: si al correr preparar_dataset.py una
-categoría queda con muy pocos ejemplos (ver el reporte que imprime),
-revisa esta tabla primero — puede que falte un prefijo real del dataset.
 """
 
 from dataclasses import dataclass
 
-# Mismo orden que db/novastore_postgresql.sql (categorias.indice_clase,
-# 0..20) y que ai-service/app/config.py — si cambias el orden acá,
-# cámbialo en los tres lugares o las predicciones quedan desalineadas.
 DEPARTAMENTOS: list[str] = [
     "Electrónica",
     "Hogar",
@@ -65,10 +47,6 @@ class Prefijo:
     confirmado: bool  # True = visto tal cual en la muestra de ~1900 filas
 
 
-# Prefijos de Google Product Taxonomy -> categoría de NovaStore. Se evalúan
-# todos; si varios matchean, gana el prefijo MÁS LARGO (más específico) —
-# por eso el orden de la lista no importa para la lógica, solo para la
-# lectura humana.
 PREFIJOS: dict[str, list[Prefijo]] = {
     "Audio y audífonos": [
         Prefijo("Electronics > Audio", confirmado=True),

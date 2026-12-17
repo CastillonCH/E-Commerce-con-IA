@@ -7,7 +7,7 @@ embeddings que usa CU5 (detección de duplicados). Es el "Módulo de IA
 todo el proyecto que sigue siendo un servicio Python aparte de Next.js.
 
 No entrena nada: los modelos se entrenan en Google Colab
-(`ml/notebooks/`, ver `docs/GUIA_COLAB.md`) y este servicio solo carga
+(`ml/notebooks/`) y este servicio solo carga
 los artefactos ya entrenados desde `MODELS_DIR`. Si no hay ningún
 artefacto, arranca igual en **modo demo** (reglas de palabras clave, sin
 pretender ser un modelo real — ver `app/modelos/demo.py`).
@@ -47,8 +47,7 @@ uvicorn app.main:app --reload --port 8000
 ## Estructura esperada de `models/`
 
 No hace falta armarla a mano: `ml/exportar_a_ai_service.py` copia lo que
-entrenaron los scripts (`docs/ENTRENAMIENTO_LOCAL.md`) o los notebooks
-(`docs/GUIA_COLAB.md`) con exactamente estos nombres.
+entrenaron los scripts o los notebooks con exactamente estos nombres.
 
 Cada artefacto puede traer sus clases en cualquier orden (el checkpoint
 de imagen en `"clases"`, BETO en `config.id2label`, sklearn en

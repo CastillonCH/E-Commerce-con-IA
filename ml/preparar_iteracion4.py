@@ -1,30 +1,6 @@
 """Arma el dataset de la iteración 4: datos NUEVOS para las categorías
 pequeñas, SIN tocar validación ni prueba (las mismas 980 y 981 de la
 iteración 2 y 3, para que la comparación sea justa).
-
-Fuente nueva: Amazon Reviews 2023 (McAuley Lab, UCSD), metadatos de
-productos (título, descripción, categoría de Amazon y foto principal),
-publicados en Hugging Face (McAuley-Lab/Amazon-Reviews-2023). Uso
-académico. Se leen los archivos por streaming y solo se bajan las fotos
-de los productos elegidos.
-
-Por qué: en Shopify, Fashion Product Images y ABO ya no quedan más
-productos de estas clases (ver ml/DATASET.md). La iteración 3 solo las
-repitió (sobremuestreo); aquí se agregan productos reales distintos.
-
-Controles para no hacer trampa:
-  - Se descarta todo producto cuyo título sea igual o muy parecido
-    (Jaccard de palabras >= 0,5) a uno de validación o prueba.
-  - Se descarta toda foto casi idéntica (dHash, distancia <= 6) a una
-    foto de validación o prueba (Amazon y ABO comparten catálogo).
-  - Solo cambia el ENTRENAMIENTO.
-
-Uso, desde la raíz del proyecto:
-    python ml/preparar_iteracion4.py
-    python ml/entrenar_cu1.py --datos ml/datos_it4 --salida-base ml/modelos_it4
-    python ml/entrenar_cu2_beto.py --datos ml/datos_it4 --salida ml/modelos_it4/cu2-beto-v1
-    python ml/entrenar_cu2_tfidf.py --datos ml/datos_it4 --salida ml/modelos_it4/cu2-tfidf-logreg-v1
-    python ml/evaluar_fusion.py --datos ml/datos_it4 --modelos ml/modelos_it4
 """
 
 from __future__ import annotations

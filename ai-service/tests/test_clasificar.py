@@ -42,9 +42,6 @@ def test_clasificar_las_probabilidades_del_resultado_combinado_suman_cerca_de_1(
         data={"titulo": "Zapatillas running"},
         files={"imagen": ("foto.jpg", imagen_de_prueba_bytes, "image/jpeg")},
     )
-    # En modo demo solo hay un "por_modelo" (reglas de palabras clave,
-    # no una distribución de 21 clases) — se valida sobre ese, que sí
-    # debe sumar ~1 entre lo que trae su propio top_k + lo no listado.
     por_modelo = respuesta.json()["por_modelo"][0]
     suma_top_k = sum(entrada["prob"] for entrada in por_modelo["top_k"])
     assert suma_top_k <= 1.0 + 1e-6

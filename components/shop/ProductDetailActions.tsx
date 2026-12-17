@@ -14,9 +14,6 @@ export function ProductDetailActions({ product }: { product: Product }) {
   const [cantidad, setCantidad] = useState(1);
   const agotado = product.stock === 0;
 
-  // Compra directa: va al checkout solo con este producto y la cantidad
-  // elegida, SIN agregarlo al carrito (para eso está "Añadir al carrito").
-  // Sin sesión, pasa antes por el login y vuelve a esa misma compra.
   function comprarAhora() {
     const destino = `/checkout?producto=${product.id}&cantidad=${cantidad}`;
     router.push(session ? destino : `/login?from=${encodeURIComponent(destino)}`);

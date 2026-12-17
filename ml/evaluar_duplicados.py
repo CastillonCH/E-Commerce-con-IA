@@ -1,22 +1,4 @@
-"""OE3: precisión del detector de duplicados con pares SIMULADOS.
-
-Escenario (el mismo que vive quien carga una ficha): ya hay un catálogo y
-llega un producto nuevo. La tienda calcula sus embeddings (ResNet-50,
-EfficientNet-B0 y BETO, igual que ai-service) y avisa "posible duplicado"
-si algún producto del catálogo pasa el umbral de similitud coseno.
-
-Para cada conjunto (validación y prueba, por separado):
-  - catálogo  = 2/3 de los productos;
-  - consultas = copias modificadas de 300 productos del catálogo (DUPLICADOS:
-                otra foto del mismo producto -recorte, giro, luz, compresión-
-                y otro título -mayúsculas, palabras de más/de menos, typo-)
-              + el 1/3 restante (productos NUEVOS: no deberían avisar).
-Precisión = avisos correctos / avisos totales (meta OE3: >= 90 %).
-El umbral y la regla se eligen en VALIDACIÓN; prueba se mide una sola vez.
-
-Uso, desde la raíz del proyecto (con las dependencias de ai-service):
-    python ml/evaluar_duplicados.py
-"""
+"""OE3: precisión del detector de duplicados con pares SIMULADOS."""
 
 from __future__ import annotations
 

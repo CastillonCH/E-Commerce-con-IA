@@ -71,7 +71,6 @@ export async function rejectReviewAction(
     return { success: false, error: parsed.error.issues[0]?.message ?? "Datos inválidos." };
   }
 
-  // También queda registrado quién rechazó y cuánto tardó (migración 006).
   const ok = await rejectPendingReview(parsed.data.productId, parsed.data.motivo, {
     adminEmail: admin.email,
     tiempoRevisionSeg: parsed.data.tiempoRevisionSeg,

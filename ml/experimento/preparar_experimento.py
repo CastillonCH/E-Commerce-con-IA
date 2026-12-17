@@ -1,32 +1,4 @@
-"""Prepara el kit del experimento "catalogación sin IA vs con IA".
-
-Toma productos del conjunto de PRUEBA del dataset (ml/datos/test.csv: los
-modelos nunca los vieron al entrenar), los reparte en dos grupos parecidos
-(A y B, la misma cantidad por categoría) y genera:
-
-  experimento/fichas_grupo_A.csv   lo que carga el personal: nombre,
-  experimento/fichas_grupo_B.csv   descripción, marca, precio, stock y foto.
-                                   SIN la categoría.
-  experimento/fotos/EXP-001.jpg    la foto de cada ficha.
-  experimento/referencia.sql       la categoría correcta de cada ficha, para
-                                   la tabla experimento_fichas (migración 006).
-                                   No se le entrega al personal.
-
-Cuando alguien guarda una ficha con el mismo nombre, el sistema la enlaza
-sola a su categoría de referencia, y "Modelos de IA" mide el error contra
-ella (no contra lo que decidió la IA o el revisor).
-
-Uso (desde la raíz del proyecto):
-    python ml/experimento/preparar_experimento.py --por-categoria 2
-    psql -v ON_ERROR_STOP=1 -d <tu_base> -f experimento/referencia.sql
-
-Cómo correr el experimento (contrabalanceo):
-  1. En Personal: catalogador 1 "Sin IA", catalogador 2 "Con IA".
-     Los dos cargan el grupo A.
-  2. Se invierten los modos y los dos cargan el grupo B.
-  3. Un administrador revisa la cola (no las fichas que cargó él mismo).
-  4. "Modelos de IA" → "Proceso completo: sin IA vs con IA".
-"""
+"""Prepara el kit del experimento "catalogación sin IA vs con IA"."""
 
 from __future__ import annotations
 

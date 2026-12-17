@@ -1,10 +1,3 @@
-// Servidor mock del microservicio de IA para los tests E2E — reemplaza a
-// ai-service real (Python) para no depender de un entorno con PyTorch
-// instalado solo para correr Playwright. Responde siempre en modo "demo",
-// con una forma de respuesta idéntica a ai-service/app/esquemas.py —
-// alcanza para probar la integración del lado de Next.js (F4.10: "el
-// servicio de IA en modo demo se levanta en webServer o se reemplaza por
-// un servidor mock").
 import { createServer } from "node:http";
 
 const PUERTO = Number(process.env.MOCK_AI_PORT ?? 8099);
@@ -34,9 +27,6 @@ const RESPUESTA_CLASIFICAR = {
   embeddings: [],
 };
 
-// Permite que un test simule el servicio caído (F4.10: "un caso en que el
-// servicio está caído y el producto queda pendiente") sin reiniciar el
-// webServer — POST /mock-control/caida {"caida": true|false}.
 let forzarCaida = false;
 
 const servidor = createServer((req, res) => {

@@ -69,9 +69,6 @@ const SECCIONES: { titulo: string; items: ItemMenu[] }[] = [
 
 const ETIQUETA_ROL: Record<string, string> = { ADMIN: "Administrador", CATALOGO: "Catálogo" };
 
-// El enlace activo es el de ruta más larga que coincide: así
-// /admin/productos/5/editar marca "Productos" y /admin/productos/nuevo
-// marca "Nuevo producto" (y no los dos).
 function activeHref(pathname: string, hrefs: string[]): string | undefined {
   return hrefs
     .filter((href) => pathname === href || pathname.startsWith(`${href}/`))

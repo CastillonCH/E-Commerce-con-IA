@@ -1,23 +1,4 @@
-"""CU2 — fine-tuning de BETO (dccuchile/bert-base-spanish-wwm-cased), cu2-beto-v1.
-
-Por qué la corrida anterior quedó en F1-macro 0.36 (accuracy 0.61) y qué
-cambia acá:
-  - 4 épocas con lr=2e-5 en ~2 000 ejemplos y 21 clases: la cabeza
-    clasificadora (inicializada al azar) no llegaba a aprender las clases
-    chicas -> el modelo casi solo predecía las clases grandes (accuracy
-    "aceptable", F1-macro muy bajo). Ahora: hasta 15 épocas con early
-    stopping (paciencia 3) y la cabeza con una LR 10x mayor que el encoder.
-  - Pérdida con pesos por clase (raíz de la frecuencia inversa) + label
-    smoothing 0.05, por el desbalance entre clases.
-  - weight decay 0.01 (sin bias/LayerNorm), clipping de gradiente 1.0,
-    warmup 10% + decaimiento lineal, AMP (fp16) en GPU.
-  - Clases en el orden de la taxonomía (indice_clase), no alfabético.
-  - Padding dinámico por lote (más rápido que rellenar todo a 128).
-
-Uso (PowerShell, desde la carpeta ml):
-    .\\.venv\\Scripts\\python.exe entrenar_cu2_beto.py
-    .\\.venv\\Scripts\\python.exe entrenar_cu2_beto.py --modo-rapido   # prueba de humo
-"""
+"""CU2 — fine-tuning de BETO (dccuchile/bert-base-spanish-wwm-cased), cu2-beto-v1."""
 
 from __future__ import annotations
 

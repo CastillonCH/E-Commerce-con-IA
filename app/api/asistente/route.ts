@@ -7,10 +7,6 @@ import { detectarIntencion, normalizar, palabrasClave, RESPUESTAS_FAQ } from "@/
 import { CATEGORIAS_IA } from "@/lib/taxonomy";
 import type { OrderStatus, Product } from "@/types";
 
-// Asistente virtual de la tienda (ver lib/asistente.ts). Responde con
-// datos reales: catálogo publicado, pedidos del cliente que inició sesión
-// y, si manda una foto, la IA de clasificación de NovaStore.
-
 export interface ProductoAsistente {
   id: string;
   nombre: string;

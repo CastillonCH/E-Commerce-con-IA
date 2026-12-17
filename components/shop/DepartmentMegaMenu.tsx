@@ -13,9 +13,6 @@ const ALIGN_CLASSES: Record<MegaMenuAlign, string> = {
   right: "right-0",
 };
 
-// Solo enlaces a categorías, nunca productos ni marcas: así el menú se ve
-// igual con 3 productos que con 3000. Los productos se ven en la página
-// de la categoría, con filtros y paginación.
 export function DepartmentMegaMenu({
   departamento,
   resumen,

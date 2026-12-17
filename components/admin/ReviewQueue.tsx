@@ -21,8 +21,6 @@ function segundosTranscurridosDesde(inicioMs: number): number {
   return Math.round((marcaDeTiempoActual() - inicioMs) / 1000);
 }
 
-// Se revisa de a una ficha: así el tiempo de revisión de cada una es solo
-// el suyo (antes corría para todas desde que se abría la página).
 export function ReviewQueue({ items, emailActual }: { items: PendingReviewEntry[]; emailActual: string }) {
   // Por defecto, la más antigua; se puede saltar a otra de la cola.
   const [elegidaId, setElegidaId] = useState<string | null>(null);

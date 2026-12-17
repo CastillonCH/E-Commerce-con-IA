@@ -1,25 +1,4 @@
-"""Carga, al iniciar el servicio, lo que encuentre en MODELS_DIR.
-
-Estructura esperada (ver README.md — es la misma que arma GUIA_COLAB.md
-al explicar cómo copiar lo que entrenaron los notebooks):
-
-    models/
-      labels.json                        (opcional — se valida contra CATEGORIAS)
-      cu1-resnet50-v1/
-        modelo.pt
-        metricas.json
-      cu1-efficientnet-b0-v1/
-        modelo.pt
-        metricas.json
-      cu2-beto-v1/
-        config.json, model.safetensors, tokenizer...  (carpeta de save_pretrained)
-        metricas.json
-      cu2-tfidf-logreg-v1/
-        pipeline.joblib
-        metricas.json
-
-Si NINGUNA de las 4 carpetas tiene su artefacto, el servicio arranca
-igual en modo "demo" — nunca falla al iniciar por falta de modelos."""
+"""Carga, al iniciar el servicio, lo que encuentre en MODELS_DIR."""
 
 from __future__ import annotations
 

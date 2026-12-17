@@ -1,28 +1,4 @@
-"""Arma el dataset de la iteración 3 SIN tocar validación ni prueba.
-
-La iteración 2 se midió con 980 productos de validación y 981 de prueba.
-Para que la comparación sea justa, la iteración 3 usa exactamente esos
-mismos dos conjuntos y solo cambia el ENTRENAMIENTO:
-
-  A. Sobremuestreo: las categorías con menos de --minimo ejemplos de
-     entrenamiento se repiten hasta llegar a ese número. Cada repetición
-     se ve distinta porque el entrenamiento aplica aumento de datos
-     (recortes, giros, color) a cada foto.
-  B. Datos propios de NovaStore (opcional, --propios): fichas reales con
-     foto, título, descripción y categoría (plantilla en
-     ml/plantilla_datos_propios.csv). Se descartan las que se parecen a
-     un producto de validación o de prueba (mismo título o misma foto),
-     para no hacer trampa.
-
-Uso, desde la raíz del proyecto:
-    python ml/preparar_iteracion3.py
-    python ml/preparar_iteracion3.py --propios ml/datos_propios/fichas.csv
-Luego, para entrenar con este dataset (no pisa la iteración 2):
-    python ml/entrenar_cu1.py --datos ml/datos_it3 --salida-base ml/modelos_it3
-    python ml/entrenar_cu2_beto.py --datos ml/datos_it3 --salida ml/modelos_it3/cu2-beto-v1
-    python ml/entrenar_cu2_tfidf.py --datos ml/datos_it3 --salida ml/modelos_it3/cu2-tfidf-logreg-v1
-    python ml/evaluar_fusion.py --datos ml/datos_it3 --modelos ml/modelos_it3
-"""
+"""Arma el dataset de la iteración 3 SIN tocar validación ni prueba."""
 
 from __future__ import annotations
 

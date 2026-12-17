@@ -1,27 +1,4 @@
-"""Prepara el dataset de entrenamiento para CU1/CU2.
-
-Reutilizable desde los notebooks y los scripts de entrenamiento
-(`import preparar_dataset`) y ejecutable solo:
-
-    python ml/preparar_dataset.py                 # dataset completo recomendado
-    python ml/preparar_dataset.py --solo-shopify  # como antes (solo Shopify)
-
-Qué hace, en orden:
-  1. Lee los candidatos de cada fuente SOLO como texto (sin imágenes):
-     Shopify/product-catalogue (sus dos splits), y como complemento para
-     las clases débiles Fashion Product Images (MIT) y Amazon Berkeley
-     Objects (CC BY 4.0). Ver ml/fuentes_datos.py y ml/DATASET.md.
-  2. Deduplica (mismo título+descripción) entre todas las fuentes.
-  3. Elige hasta --max-por-clase ejemplos por categoría con semilla fija:
-     primero Shopify (el dominio original), y completa con las otras
-     fuentes, cada una con su propio tope (--max-extra-por-clase) para
-     que ninguna fuente externa domine una clase.
-  4. Baja y guarda solo las imágenes de las filas elegidas.
-  5. Traduce al español lo que no esté en español (Helsinki-NLP/opus-mt-en-es,
-     con caché en disco para no volver a traducir en la siguiente corrida).
-  6. Parte en train/val/test (70/15/15, estratificado, semilla 42) y guarda
-     los tres CSV + un reporte de conteos por clase y por fuente.
-"""
+"""Prepara el dataset de entrenamiento para CU1/CU2."""
 
 from __future__ import annotations
 
@@ -124,10 +101,7 @@ def construir_dataset(
 ) -> pd.DataFrame:
     """Devuelve un DataFrame con id, fuente, titulo, descripcion,
     ruta_imagen, categoria, indice_clase (y las imágenes ya en disco).
-
-    `limite_filas` (pruebas rápidas) acota las filas de Shopify revisadas
-    y, si no se piden `fuentes` explícitas, usa solo Shopify para no bajar
-    los metadatos de las fuentes externas en una corrida de prueba."""
+    """
     carpeta_salida = Path(carpeta_salida)
     if fuentes is None:
         fuentes = ("shopify",) if limite_filas is not None else FUENTES_POR_DEFECTO
@@ -167,10 +141,7 @@ def traducir_a_espanol(
     que ya está en español se copia tal cual; el resto se traduce con
     Helsinki-NLP/opus-mt-en-es (búsqueda greedy: 2.4x más rápida que la
     de 4 haces y sin pérdida de calidad apreciable en las pruebas).
-
-    Limitación metodológica (ver ml/DATASET.md): el traductor es inglés ->
-    español; un texto en un tercer idioma se traduce igual y puede quedar
-    de mala calidad."""
+    """
     import torch
     from langdetect import DetectorFactory, LangDetectException, detect
     from transformers import MarianMTModel, MarianTokenizer
@@ -231,12 +202,7 @@ def particionar(
     """70/15/15 estratificado por categoría, semilla fija — TODOS los
     scripts y notebooks usan exactamente esta partición para que las
     métricas de CU1, CU2 y la fusión sean comparables.
-
-    `estratificar=False` es solo para pruebas con datasets diminutos (la
-    partición no sirve para medir nada). Con estratificar=True, una clase
-    con menos de `min_ejemplos` corta la corrida: con menos de 10 ejemplos
-    el 15% de test tiene 1 o 2 ejemplos de esa clase y su F1 (y por lo
-    tanto el F1-macro) pasa a depender de acertar o fallar uno solo."""
+    """
     from sklearn.model_selection import train_test_split
 
     if not estratificar:

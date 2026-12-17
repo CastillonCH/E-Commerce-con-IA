@@ -1,34 +1,5 @@
 """CU1 — clasificación por imagen: ResNet-50 (cu1-resnet50-v1) y
 EfficientNet-B0 (cu1-efficientnet-b0-v1), transfer learning desde ImageNet.
-
-Qué cambia respecto de la corrida anterior (ResNet-50 66% / EfficientNet
-59% de accuracy en test) y por qué:
-  - LP-FT (Kumar et al., 2022): primero una sonda lineal (solo la cabeza,
-    sobre features congeladas, elegida en validación) y DESPUÉS
-    fine-tuning COMPLETO con LR bajo e igual para toda la red. Antes se
-    entrenaba solo la última capa y después solo layer4 / features.8 (en
-    EfficientNet-B0 apenas la conv 1x1 final). Y un fine-tuning completo
-    con la cabeza al azar (LR 10x) quedó PEOR que la sonda lineal sola
-    (EfficientNet-B0: val F1 0.68 contra 0.70): los gradientes de una
-    cabeza aleatoria deforman las features de ImageNet. Partiendo de la
-    sonda, la época 0 ya vale lo que la sonda y el fine-tuning solo se
-    conserva si mejora el F1 de validación.
-  - 1 época de warmup + decaimiento coseno (antes StepLR) y hasta 25
-    épocas con early stopping (paciencia 5) sobre el F1-macro de validación.
-  - Augmentación más fuerte (RandomResizedCrop, TrivialAugmentWide,
-    RandomErasing) y una degradación aleatoria de resolución: parte del
-    dataset (Fashion Product Images) viene a 60x80 px, y sin esto la red
-    puede aprender "foto borrosa = clase de moda" en vez del producto.
-  - Label smoothing 0.1 + pesos por clase (raíz de la frecuencia inversa).
-  - AMP (fp16) y channels_last en GPU; DataLoader con workers (antes 0:
-    la GPU esperaba a que el proceso principal decodificara cada JPEG).
-  - Clases en el orden de la taxonomía (indice_clase), no alfabético, y el
-    checkpoint se guarda con el formato y la carpeta que carga ai-service.
-
-Uso (PowerShell, desde la carpeta ml):
-    .\\.venv\\Scripts\\python.exe entrenar_cu1.py
-    .\\.venv\\Scripts\\python.exe entrenar_cu1.py --arquitecturas resnet50
-    .\\.venv\\Scripts\\python.exe entrenar_cu1.py --modo-rapido   # prueba de humo
 """
 
 from __future__ import annotations
@@ -125,10 +96,6 @@ class DatasetImagenes(Dataset):
             return self.transform(img.convert("RGB")), self.etiquetas[i]
 
 
-# Pesos preentrenados alternativos para la MISMA arquitectura ResNet-50
-# (iteración 7). Se bajan de Hugging Face (formato timm, mismos nombres de
-# capas que torchvision) y se cargan en la ResNet-50 de torchvision, así
-# ai-service la sigue cargando igual.
 PESOS_RESNET50 = {
     "swsl": "timm/resnet50.fb_swsl_ig1b_ft_in1k",  # semi-supervisado con 940 M de imágenes de Instagram (Yalniz et al.)
     "a1": "timm/resnet50.a1_in1k",  # receta de entrenamiento mejorada "ResNet strikes back"

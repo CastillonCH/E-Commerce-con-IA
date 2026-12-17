@@ -17,9 +17,6 @@ interface CategoriaPageProps {
   searchParams: Promise<SearchParamsRecord>;
 }
 
-// /categoria/electronica → todo el departamento
-// /categoria/electronica/audio-y-audifonos → una categoría
-// Cualquier otro slug (o un tercer segmento) es 404.
 function resolverRuta(
   departamentoSlug: string,
   categoriaSlug: string[] | undefined,

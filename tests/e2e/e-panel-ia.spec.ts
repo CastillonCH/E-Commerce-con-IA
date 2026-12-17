@@ -109,7 +109,6 @@ test.describe("e2. Alta de producto con el módulo de IA (mock en modo demo)", (
       timeout: 15_000,
     });
 
-    // Panel de sugerencia IA (F4.4) — modo demo, categoría del mock.
     await expect(page.getByText(/Modo demostración/)).toBeVisible();
     await expect(page.getByText(/La IA sugiere: Audio y audífonos/)).toBeVisible();
     await expect(page.getByText("Coincide con la categoría que elegiste")).toBeVisible();

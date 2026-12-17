@@ -12,7 +12,6 @@ const eslintConfig = defineConfig([
     "build/**",
     "coverage/**",
     "next-env.d.ts",
-    // Otra copia del proyecto (rama NALDO) guardada dentro de esta carpeta.
     "E-Commerce-con-IA/**",
   ]),
 ]);

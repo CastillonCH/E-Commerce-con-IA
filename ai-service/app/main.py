@@ -1,13 +1,4 @@
-"""Servicio de IA de NovaStore — CU1 (imagen) + CU2 (texto), fusionados.
-
-Único endpoint que de verdad consume el frontend (ver
-lib/ai-client.ts): POST /clasificar. /health y /modelos son para
-monitoreo y para la página /admin/modelos.
-
-`crear_app()` es una fábrica (no un singleton a nivel de módulo) para que
-los tests puedan levantar una instancia con un MODELS_DIR propio, con
-artefactos diminutos generados en el momento — ver tests/.
-"""
+"""Servicio de IA de NovaStore — CU1 (imagen) + CU2 (texto), fusionados."""
 
 from __future__ import annotations
 
@@ -90,9 +81,6 @@ def crear_app(models_dir: Path | None = None) -> FastAPI:
             latencia_ms = int((time.perf_counter() - inicio) * 1000)
             return ClasificarResponse(modo="demo", latencia_ms=latencia_ms, resultado=resultado, por_modelo=por_modelo, embeddings=embeddings)
 
-        # Cada submodelo devuelve sus 21 probabilidades YA en el orden de
-        # la taxonomía (ver app/modelos/distribucion.py), así se pueden
-        # promediar posición a posición sin mezclar categorías.
         distribuciones_imagen: list[list[float]] = []
         distribucion_texto: list[float] | None = None
 
@@ -128,12 +116,7 @@ def _agregar_por_modelo(por_modelo: list[PorModelo], codigo: str, tipo: str, vec
 
 
 def fusionar(distribuciones_imagen: list[list[float]], distribucion_texto: list[float] | None, peso_imagen: float) -> ResultadoClasificacion:
-    """P = peso_imagen * promedio(modelos de imagen) + (1 - peso_imagen) * P_texto.
-
-    Es exactamente la misma fórmula con la que ml/evaluar_fusion.py elige
-    PESO_FUSION_IMAGEN en validación, así el valor que recomienda ese
-    script significa lo mismo acá. Si falta una de las dos modalidades,
-    se usa solo la que hay."""
+    """P = peso_imagen * promedio(modelos de imagen) + (1 - peso_imagen) * P_texto."""
     if not distribuciones_imagen and distribucion_texto is None:
         raise HTTPException(status_code=503, detail="No hay modelos cargados para clasificar (ni en modo real ni demo).")
 

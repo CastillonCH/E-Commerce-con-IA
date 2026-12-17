@@ -21,10 +21,6 @@ import { cn, formatCurrency } from "@/lib/utils";
 import { ProductImage } from "@/components/ui/ProductImage";
 import type { RespuestaAsistente } from "@/app/api/asistente/route";
 
-// Chatbot de la tienda: escribe en lenguaje natural o manda una foto; las
-// respuestas vienen de /api/asistente (catálogo, pedidos y la IA de
-// clasificación). Para algo que necesita una persona, deriva a WhatsApp.
-
 interface Mensaje extends Partial<RespuestaAsistente> {
   id: number;
   de: "bot" | "yo";

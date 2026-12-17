@@ -91,10 +91,6 @@ export interface MenuCategoria {
   total: number;
 }
 
-// Lo que necesita el mega menú: cuántos productos publicados hay por
-// categoría. Se agrega en SQL para no mandar el catálogo entero al
-// navegador en cada página — con miles de productos el menú pesa lo
-// mismo que con diez.
 export async function getMenuResumen(): Promise<MenuCategoria[]> {
   const rows = await query<{ departamento: string; categoria: string; total: number }>(
     `SELECT departamento, categoria_ia AS categoria, count(*)::int AS total
@@ -116,9 +112,6 @@ export async function getProductById(id: string): Promise<Product | null> {
   return row ? toProduct(row) : null;
 }
 
-// v_productos_tienda no trae categoria_manual_id (no es parte del contrato
-// público de Product) — EditProductForm lo necesita para preseleccionar el
-// <select> de la categoría elegida a mano.
 export async function getCategoriaManualNombre(productId: string): Promise<string | null> {
   const row = await queryOne<{ nombre: string | null }>(
     `SELECT c.nombre
@@ -162,10 +155,6 @@ export async function listByMarca(marca: string): Promise<Product[]> {
   return rows.map(toProduct);
 }
 
-// --- Catálogo del panel: TODOS los estados --------------------------------
-// v_productos_tienda solo devuelve lo publicado (es lo que ve el cliente).
-// El personal necesita ver también lo que está en revisión, rechazado,
-// pausado o archivado — si no, esos productos quedan invisibles para todos.
 export interface AdminProduct extends Product {
   estado: ProductStatus;
   motivoRechazo: string | null;
@@ -300,9 +289,6 @@ export interface ProductPatch {
   stock?: number;
   marca?: string;
   departamento?: Departamento;
-  // Solo tiene efecto si `departamento` también viene en el mismo patch
-  // (el formulario de edición siempre manda los dos juntos) — necesita
-  // resolverse dentro de ese departamento por fk_productos_categoria_depto.
   categoriaManual?: string;
   // null = sin proveedor; undefined = no se toca.
   proveedorId?: string | null;
@@ -314,15 +300,6 @@ export interface UpdateProductResult {
   pendingReview: boolean;
 }
 
-// Usado por EditProductForm (vía Server Action). No toca la categoría
-// FINAL ni la imagen — eso pasa por reclassifyProduct cuando se reemplaza
-// la foto.
-//
-// Cambios menores (precio, stock, marca, proveedor) se aplican directo.
-// Cambios que alteran QUÉ es el producto (nombre, descripción, departamento
-// o categoría) lo devuelven a revisión: si no, una ficha ya aprobada podría
-// convertirse en otra cosa sin que nadie la revise. Un producto rechazado
-// también vuelve a revisión al guardarlo: así se corrige y se reenvía.
 export async function updateProductRecord(
   id: string,
   patch: ProductPatch,
@@ -411,10 +388,6 @@ export async function updateProductRecord(
   return { found: result !== null, pendingReview: vuelveARevision };
 }
 
-// Reemplaza la foto principal y vuelve a clasificar (F4.3: "al editar,
-// permite reemplazar la foto y vuelve a clasificar"). El producto vuelve a
-// pendiente_revision salvo que REVIEW_POLICY="umbral" y la nueva confianza
-// alcance el umbral — mismo criterio que al dar de alta.
 export interface ReclassifyInput {
   productId: string;
   nombre: string;
@@ -493,10 +466,6 @@ export async function reclassifyProduct(input: ReclassifyInput): Promise<Reclass
   return { pendingReview: !puedePublicarDirecto };
 }
 
-// --- Cambios de estado desde el panel -------------------------------------
-// Nunca se borra un producto con DELETE: los pedidos antiguos lo necesitan
-// (pedido_items lo referencia con ON DELETE RESTRICT). "Eliminar" es
-// archivar: sale de la tienda y de las listas, y se puede restaurar.
 export type AccionEstado = "pausar" | "reactivar" | "archivar" | "restaurar";
 
 const TRANSICIONES: Record<AccionEstado, { desde: string; hacia: string }> = {
@@ -526,18 +495,6 @@ export async function cambiarEstadoProducto(
   return row?.estado ?? null;
 }
 
-// --- Eliminación definitiva -----------------------------------------------
-// Regla de un e-commerce: lo que NUNCA se vendió se puede borrar de verdad
-// (fichas mal cargadas, pruebas); lo que ya se vendió solo se archiva,
-// porque sus pedidos lo referencian (pedido_items, ON DELETE RESTRICT —
-// la base lo impide aunque alguien se salte el panel).
-//
-// ADMIN puede eliminar cualquier producto sin ventas. CATALOGO solo los que
-// nunca estuvieron a la venta (en revisión o rechazados): corrige sus
-// propios errores de carga, pero no retira productos del catálogo.
-//
-// Al borrarlo se van también, en cascada, sus fotos, predicciones de IA,
-// revisiones, embeddings y pares de duplicados.
 export const ESTADOS_ELIMINABLES_POR_CATALOGO: readonly ProductStatus[] = ["pendiente_revision", "rechazado"];
 
 export type EliminarProductoResultado =
@@ -576,7 +533,6 @@ export async function eliminarProductoDefinitivo(
     throw error;
   }
 
-  // Solo las fotos que ya no usa ningún otro producto.
   const huerfanas: string[] = [];
   for (const { url } of imagenes) {
     const enUso = await queryOne<{ usada: boolean }>(
@@ -588,12 +544,6 @@ export async function eliminarProductoDefinitivo(
   return { ok: true, nombre: producto.nombre, imagenesHuerfanas: huerfanas };
 }
 
-// --- Alta de producto con clasificación de IA ------------------------------
-//
-// Se usa desde app/admin/(protected)/productos/actions.ts, después de subir
-// la foto (lib/storage.ts) y de intentar clasificar con el microservicio de
-// IA (lib/ai-client.ts). `clasificacion` puede ser null (el servicio no
-// respondió) — nunca bloquea el alta, solo decide si hay predicción o no.
 export interface CreateProductFromAIInput {
   // Proveedor al que se le compra (opcional): no decide si se vende.
   proveedorId?: string;
@@ -601,21 +551,14 @@ export interface CreateProductFromAIInput {
   descripcion: string;
   marca: string;
   departamento: Departamento;
-  // Categoría elegida a mano por el personal (línea base del problema,
-  // sección 1.2.1) — se guarda en productos.categoria_manual_id, nunca se
-  // usa como categoría final: esa la sugiere la IA y se confirma en revisión.
   categoriaManualNombre: string;
   precio: number;
   stock: number;
   imagenUrl: string;
   clasificacion: ClasificarResponse | null;
-  // Medición de la carga (migración 004). "manual": eligió la categoría sin
-  // ver a la IA (línea base); "asistido": la IA se la propuso antes de guardar.
   creadoPor?: string;
   modoCarga?: "manual" | "asistido";
   tiempoCargaSeg?: number;
-  // Estaba en modo "con IA" pero la IA no respondió: queda fuera de la
-  // medición (migración 006).
   iaNoDisponible?: boolean;
 }
 
@@ -641,18 +584,12 @@ export async function createProductFromAI(
     );
   }
 
-  // En modo asistido: ¿se quedó con la categoría que propuso la IA? La IA
-  // es determinista, así que la clasificación al guardar es la misma que
-  // vio en el formulario.
   const asistido = input.modoCarga === "asistido";
   const sugerenciaAceptada =
     asistido && input.clasificacion
       ? input.clasificacion.resultado.categoria === input.categoriaManualNombre
       : null;
 
-  // La sugerencia de la IA (fusión imagen + texto) se guarda siempre. En
-  // una ficha sin IA nadie la ve: sirve para comparar a la persona con la
-  // IA en las mismas fichas.
   const categoriaIA = input.clasificacion
     ? await queryOne<{ id: number }>(`SELECT id FROM categorias WHERE nombre = $1`, [
         input.clasificacion.resultado.categoria,
@@ -712,9 +649,6 @@ export async function createProductFromAI(
 
   const { REVIEW_POLICY, REVIEW_THRESHOLD } = getServerEnv();
   const confianzaAlcanzaUmbral = input.clasificacion.resultado.confianza >= REVIEW_THRESHOLD;
-  // Si la persona corrigió a la IA (modo asistido), hay desacuerdo: que lo
-  // decida un administrador en /admin/revision. Una ficha sin IA (o con la
-  // IA caída) nunca se publica sola: en un proceso sin IA se revisa todo.
   const puedePublicarDirecto =
     input.modoCarga !== "manual" &&
     !input.iaNoDisponible &&
@@ -741,11 +675,6 @@ export async function createProductFromAI(
   };
 }
 
-// La categoría que sugiere la IA no siempre pertenece al departamento que
-// eligió el personal (el modelo clasifica entre las 21 sin esa
-// restricción) — productos.categoria_id SÍ la exige (fk_productos_categoria_depto).
-// Si no coincide, se devuelve null: el producto queda en revisión igual,
-// nunca se intenta publicar con una categoría de otro departamento.
 async function resolverCategoriaFinal(
   categoriaNombre: string,
   departamentoId: number,
@@ -808,23 +737,6 @@ async function persistirPrediccionesYEmbeddings(
   }
 }
 
-// --- CU5: detección de duplicados a partir de los embeddings guardados ----
-//
-// Regla (elegida con ml/evaluar_duplicados.py en VALIDACIÓN y medida en
-// PRUEBA con 300 fichas repetidas): un producto es posible duplicado si el
-// PROMEDIO de la similitud coseno de los tres modelos (ResNet-50,
-// EfficientNet-B0 y BETO) llega a UMBRAL_DUPLICADO. Iteración 5 (BETO
-// reentrenado): umbral 0,88 elegido en validación (93,4 %); en prueba,
-// precisión 94,9 % (meta OE3 >= 90 %) y encuentra el 56 % de los duplicados.
-// Iteración 7: se recalculó en validación y 0,88 sigue siendo el umbral
-// elegido; en prueba da 93,3 % de precisión y encuentra el 64,7 %.
-// Iteración 8 (texto con multilingual-E5): el umbral elegido en validación
-// baja a 0,86; en prueba da 93,0 % de precisión y encuentra el 79,7 %.
-// Iteración 9 (se suma SigLIP 2 al promedio): 0,86 sigue siendo el elegido;
-// en prueba da 91,9 % de precisión y encuentra el 83,7 %.
-// Con el BETO nuevo, 0,85 bajaba a 85 % en validación.
-// La regla anterior ("cualquier modelo >= 0,90") daba 16-27 % de precisión:
-// BETO pone cerca textos distintos y disparaba avisos falsos.
 export const UMBRAL_DUPLICADO = 0.86;
 // Vecinos por modelo que se consideran antes de promediar.
 const CANDIDATOS_POR_MODELO = 20;
@@ -850,10 +762,6 @@ interface VecinoCombinado {
 const promedio = (valores: number[]) =>
   valores.length ? valores.reduce((a, b) => a + b, 0) / valores.length : null;
 
-// Busca los vecinos más cercanos de cada modelo, calcula la similitud de
-// CADA modelo para todos esos candidatos y se queda con los que tienen el
-// promedio >= umbral. Excluye productos archivados (un duplicado
-// confirmado se archiva) y, si se indica, el propio producto.
 async function vecinosPorPromedio(
   fuentes: FuenteEmbedding[],
   umbral: number,
@@ -904,10 +812,6 @@ async function vecinosPorPromedio(
   return resultado.sort((a, b) => b.combinada - a.combinada);
 }
 
-// Corre la regla con los embeddings ya guardados del producto y registra
-// los pares en duplicados_detectados para que /admin/duplicados los revise.
-// Se llama después de persistirPrediccionesYEmbeddings — nunca en modo demo
-// (no hay embeddings guardados, ver persistirPrediccionesYEmbeddings).
 export async function detectarYRegistrarDuplicados(
   productoId: string,
   umbral = UMBRAL_DUPLICADO,
@@ -953,9 +857,6 @@ export interface PosibleDuplicado {
   similitud: number;
 }
 
-// Misma regla que detectarYRegistrarDuplicados, pero con los embeddings
-// recién calculados de un producto que todavía no existe en la base: así
-// quien carga ve "este producto ya existe" antes de crear la ficha repetida.
 export async function buscarDuplicadosPorEmbeddings(
   embeddings: ClasificarResponse["embeddings"],
   umbral = UMBRAL_DUPLICADO,
@@ -985,13 +886,6 @@ export async function buscarDuplicadosPorEmbeddings(
   return resultado;
 }
 
-// --- Revisión de fichas (migración 006: según el modo de carga) ------------
-//
-// Qué ve el revisor como propuesta lo decide v_sugerencia_revision:
-//   · ficha sin IA → la categoría que eligió quien la cargó ("persona"),
-//     sin ninguna pista de la IA (su predicción se guarda, pero oculta);
-//   · ficha con IA → la sugerencia fusionada de la IA ("ia"), la misma que
-//     vio quien la cargó.
 export type OrigenSugerencia = "ia" | "persona";
 
 export interface PendingReviewEntry {
@@ -1136,9 +1030,6 @@ export async function approvePendingReview(
       pending.modo_carga,
     ],
   );
-  // El trigger trg_revision_aplicar_categoria ya fija productos.categoria_id;
-  // solo falta pasar a publicado (trg_productos_reglas_publicacion fija
-  // publicado_en).
   await query(`UPDATE productos SET estado = 'publicado' WHERE id = $1`, [productId]);
 
   return getProductById(productId);
@@ -1215,10 +1106,6 @@ interface DuplicateRow {
 }
 
 async function getProductSummary(id: string): Promise<DuplicateProductSummary | null> {
-  // A diferencia de getProductById (v_productos_tienda, solo publicados):
-  // un par de duplicados casi siempre involucra un producto recién creado
-  // que SIGUE en pendiente_revision — filtrar por "publicado" acá
-  // descartaría en silencio justo los casos que importa mostrar.
   const row = await queryOne<{ id: string; nombre: string; marca: string; imagen_url: string | null }>(
     `SELECT p.id::text AS id, p.nombre, m.nombre::text AS marca, img.url AS imagen_url
        FROM productos p
@@ -1266,9 +1153,6 @@ export async function listDetectedDuplicates(): Promise<DetectedDuplicate[]> {
 
 export interface ResolveDuplicateResult {
   ok: boolean;
-  // Al confirmar un duplicado se archiva la copia más nueva (la de id
-  // mayor: producto_b_id, por ck_duplicado_orden), para no vender lo mismo
-  // dos veces. null si no se archivó nada.
   archivado: { id: string; nombre: string } | null;
 }
 
@@ -1306,10 +1190,6 @@ export interface DuplicatePair {
   score: number;
 }
 
-// Solo se usa si un producto no tiene ningún embedding guardado todavía
-// (servicio de IA en modo demo, o nunca se corrió la detección) — ver
-// components/admin/DuplicatesList.tsx, que lo etiqueta explícitamente como
-// "sin IA" para no confundirlo con los pares de listDetectedDuplicates.
 export async function listPossibleDuplicates(
   threshold = 0.82,
 ): Promise<DuplicatePair[]> {

@@ -44,15 +44,11 @@ const createProductSchema = z
     categoriaManual: z.string().min(1, "Selecciona una categoría"),
     proveedorId: proveedorIdSchema,
     imagen: z.instanceof(File),
-    // Medición (migración 004): segundos desde que empezó a llenar el
-    // formulario, y si llegó a ver la sugerencia de la IA antes de guardar.
-    // Fuera de rango (formulario olvidado abierto, reloj raro) no se guarda.
     tiempoCargaSeg: z
       .number()
       .optional()
       .transform((seg) => (seg !== undefined && seg >= 1 && seg <= 7200 ? Math.round(seg) : undefined)),
     sugerenciaMostrada: z.boolean().optional(),
-    // Modo con el que se abrió el formulario (migración 006).
     modoCarga: z.enum(["manual", "asistido"]).optional(),
   })
   .refine(
@@ -77,8 +73,6 @@ export interface SugerirResult {
   confianza?: number;
   alternativas?: SugerenciaCategoria[];
   duplicados?: PosibleDuplicado[];
-  // Confianza desde la que la ficha se publica sola al aceptar la
-  // sugerencia (REVIEW_THRESHOLD); null si todo pasa por revisión.
   umbralPublicacion?: number | null;
 }
 
@@ -205,10 +199,6 @@ export async function createProductAction(
     void error;
   }
 
-  // El modo es el del formulario que llenó (no el actual, por si el admin
-  // se lo cambió con el formulario abierto). En modo con IA sin haber
-  // visto la sugerencia (la IA no respondió), la ficha no es ni "con IA" ni
-  // "sin IA": queda fuera de la medición. Nunca "con IA" sin haberla visto.
   const modoFormulario: ModoCarga =
     parsed.data.modoCarga ?? (parsed.data.sugerenciaMostrada ? "asistido" : "manual");
   const modoCarga: ModoCarga =
@@ -240,12 +230,9 @@ export async function createProductAction(
       try {
         await detectarYRegistrarDuplicados(productId);
       } catch {
-        // noop — ver comentario arriba
       }
     }
 
-    // Sin IA: no se le muestra lo que dijo la IA ni después de guardar
-    // (aprendería de ella y la siguiente ficha ya no sería "sin IA").
     if (modoCarga === "manual") return { success: true, pendingReview };
     return {
       success: true,
@@ -347,7 +334,6 @@ export async function updateProductAction(
       try {
         await detectarYRegistrarDuplicados(productId);
       } catch {
-        // noop
       }
     }
 
@@ -384,8 +370,6 @@ const ERROR_TRANSICION: Record<AccionEstado, string> = {
   restaurar: "Solo se puede restaurar un producto archivado.",
 };
 
-// Pausar / reactivar / archivar ("eliminar") / restaurar. Lo puede hacer
-// todo el personal: son decisiones de catálogo, no de moderación.
 export async function cambiarEstadoAction(
   productId: string,
   accion: AccionEstado,

@@ -1,21 +1,5 @@
 import type { ProductStatus } from "@/types";
 
-// Reglas del catálogo que comparten el panel (cliente) y las Server Actions.
-//
-// Ciclo de vida de un producto en NovaStore (e-commerce: todo lo vende
-// NovaStore y lo carga su propio personal):
-//
-//   alta ─▶ IA clasifica ─▶ ¿confianza ≥ umbral? ─sí─▶ publicado
-//                              │ no
-//                              ▼
-//                     pendiente_revision ─aprobar─▶ publicado
-//                              │ rechazar (motivo)
-//                              ▼
-//                          rechazado ─corregir y guardar─▶ pendiente_revision
-//
-//   publicado ⇄ pausado          (sin stock, temporada, error en la ficha)
-//   cualquiera ─▶ archivado ─restaurar─▶ pausado (o a revisión si no tenía categoría)
-
 export const ESTADOS_PRODUCTO: { estado: ProductStatus; etiqueta: string }[] = [
   { estado: "publicado", etiqueta: "Publicados" },
   { estado: "pendiente_revision", etiqueta: "En revisión" },

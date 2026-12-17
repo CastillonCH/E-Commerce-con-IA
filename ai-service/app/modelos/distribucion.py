@@ -1,11 +1,6 @@
 """Convierte la salida de cada modelo a una distribución sobre las 21
 categorías EN EL ORDEN DE LA TAXONOMÍA (indice_clase de la base).
-
-Cada artefacto trae sus clases en el orden en que se entrenó: el
-checkpoint de imagen en "clases", BETO en config.id2label, y el pipeline
-de sklearn en classes_ (que sklearn ordena alfabéticamente). Ese orden NO
-tiene por qué coincidir con indice_clase — por eso se mapea siempre por
-NOMBRE, nunca por posición."""
+"""
 
 from __future__ import annotations
 

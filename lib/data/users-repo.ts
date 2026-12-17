@@ -108,14 +108,6 @@ export async function listClients(): Promise<UserRecord[]> {
   return rows.map(toUserRecord);
 }
 
-// --- Cuentas del personal (/admin/personal) --------------------------------
-// Los clientes se registran solos en /login; el personal NUNCA: lo crea un
-// ADMIN con una contraseña temporal que se debe cambiar al primer ingreso
-// (el administrador no conoce la contraseña definitiva de nadie). Una cuenta
-// del personal no se borra: se desactiva, para conservar el historial de
-// quién revisó o aprobó cada producto (revisado_por). La base garantiza que
-// siempre quede al menos un ADMIN activo (trg_usuarios_ultimo_admin).
-
 export type RolPersonal = "ADMIN" | "CATALOGO";
 // "asistido" = carga con la sugerencia de la IA; "manual" = sin IA (medición).
 export type ModoCarga = "manual" | "asistido";
@@ -165,11 +157,6 @@ export async function listPersonal(): Promise<MiembroPersonal[]> {
   }));
 }
 
-/**
- * El ADMIN elige si un empleado carga con IA o sin IA. Vale al instante (se
- * lee en cada carga de "Nuevo producto"). A diferencia del rol o del estado,
- * un admin SÍ puede cambiar su propio modo (por ejemplo, para una demostración).
- */
 export async function setMiembroModoCarga(id: string, modo: ModoCarga): Promise<void> {
   const row = await queryOne<{ id: string }>(
     `UPDATE usuarios SET modo_carga = $2 WHERE id = $1 AND rol <> 'CLIENT' RETURNING id::text AS id`,
@@ -195,11 +182,6 @@ export function generarPasswordTemporal(longitud = 12): string {
   return Array.from({ length: longitud }, () => ALFABETO[randomInt(ALFABETO.length)]).join("");
 }
 
-/**
- * Crea una cuenta del personal con una contraseña temporal. Devuelve esa
- * contraseña UNA sola vez, para que el administrador se la entregue al
- * empleado; en la base solo queda su hash.
- */
 export async function crearMiembroPersonal(input: {
   nombre: string;
   email: string;

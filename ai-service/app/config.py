@@ -62,15 +62,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     models_dir: Path = Path("./models")
-    # Secreto compartido con Next (header X-API-Key). Si queda vacío, el
-    # servicio NO exige autenticación — útil solo para correr en local;
-    # en cualquier despliegue real debe estar seteado.
     ai_api_key: str | None = None
     # 0,65: elegido en validación por ml/evaluar_fusion.py (iteración 3).
     peso_fusion_imagen: float = 0.65
-    # Iteración 9: modelos de imagen que entran a la fusión (separados por
-    # coma). Vacío = todos los cargados. Los demás siguen dando embeddings
-    # para detectar duplicados.
     modelos_fusion_imagen: str = ""
     port: int = 8000
 

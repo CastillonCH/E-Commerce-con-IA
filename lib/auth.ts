@@ -28,16 +28,6 @@ export async function createSessionToken(
   return signSession(payload);
 }
 
-/**
- * Sesión actual, o null. Además de verificar el JWT, confirma contra la
- * base que la cuenta sigue existiendo y que su rol no cambió desde que se
- * inició sesión: si se borra una cuenta o se le cambia el rol (por ejemplo,
- * un empleado que deja de ser del personal), la sesión vieja deja de valer
- * en la siguiente petición (y no 2-8 horas después, cuando venza el token).
- *
- * `cache` (React) hace que la consulta corra una sola vez por petición
- * aunque layout, página y componentes llamen a getSession() cada uno.
- */
 export const getSession = cache(async (): Promise<Session | null> => {
   const store = await cookies();
   const session = await verifySession(store.get(SESSION_COOKIE)?.value);

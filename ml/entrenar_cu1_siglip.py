@@ -1,18 +1,4 @@
-"""CU1 — modelo de imagen de la iteración 9: SigLIP 2 (ViT-B/16) + cabeza lineal.
-
-El codificador de imagen SigLIP 2 (Google, preentrenado con pares imagen-texto
-de WebLI) se deja congelado y solo se entrena la cabeza lineal de 21 clases
-sobre sus características (sonda lineal). En la iteración 7 el ajuste fino
-completo empeoraba a ResNet-50 frente a su sonda lineal, y en una prueba
-rápida con 300 fotos por clase SigLIP 2 dio F1 de validación 0,864 frente a
-0,712 de ResNet-50 SWSL con el mismo método.
-
-Aumento de datos: cada foto de entrenamiento entra dos veces (original y
-espejo). La cabeza (y el weight decay) se elige por F1-macro de VALIDACIÓN.
-Guarda el mismo formato que entrenar_cu1.py (modelo.pt, probs_*.npy,
-metricas.json), con "timm_nombre" en el checkpoint para que ai-service arme
-la red sin descargar nada.
-"""
+"""CU1 — modelo de imagen de la iteración 9: SigLIP 2 (ViT-B/16) + cabeza lineal."""
 from __future__ import annotations
 
 import argparse

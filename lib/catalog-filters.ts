@@ -1,12 +1,6 @@
 import type { Product } from "@/types";
 import { discountPercent } from "@/lib/utils";
 
-// Filtros y orden de las páginas de categoría (/categoria/...). Todo vive
-// en la URL (?marca=X&min=50&orden=precio-asc...) para que se pueda
-// compartir el enlace, usar el botón "atrás" y que el servidor renderice
-// el resultado sin JavaScript. Funciones puras: se usan tanto en el
-// Server Component de la página como en los filtros del cliente.
-
 export const ORDENES = [
   { value: "recomendados", label: "Recomendados" },
   { value: "precio-asc", label: "Precio: menor a mayor" },
@@ -67,9 +61,6 @@ export function parseCatalogQuery(params: SearchParamsRecord): CatalogQuery {
   };
 }
 
-// Serializa la consulta de vuelta a "?..." — omite los valores por
-// defecto para que las URLs queden limpias. Cualquier cambio de filtro
-// vuelve a la página 1 (salvo que se pida una página explícitamente).
 export function buildCatalogSearch(
   query: CatalogQuery,
   cambios: Partial<CatalogQuery> = {},
@@ -150,9 +141,6 @@ export interface MarcaFacet {
   cantidad: number;
 }
 
-// Las marcas se cuentan sobre TODO el departamento/categoría (no sobre el
-// resultado ya filtrado): así marcar una marca no hace desaparecer las
-// demás de la lista y se pueden combinar varias.
 export function marcaFacets(products: Product[]): MarcaFacet[] {
   const conteo = new Map<string, number>();
   for (const p of products) conteo.set(p.marca, (conteo.get(p.marca) ?? 0) + 1);

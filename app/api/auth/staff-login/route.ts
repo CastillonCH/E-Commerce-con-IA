@@ -3,10 +3,6 @@ import { z } from "zod";
 import { SESSION_COOKIE, createSessionToken, sessionCookieOptions } from "@/lib/auth";
 import { findUserByEmail, registrarAcceso, verifyPassword } from "@/lib/data/users-repo";
 
-// Deliberadamente SIN campo `role`: Zod descarta cualquier `role` que venga
-// en el body (comportamiento por defecto al no declarar la clave), así que
-// el rol SIEMPRE sale de usersRepo, nunca de lo que el cliente envíe. Ver
-// route.test.ts para la prueba que fija este comportamiento.
 const staffLoginSchema = z.object({
   email: z.string().trim().email(),
   password: z.string().min(1),

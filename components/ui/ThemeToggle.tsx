@@ -8,9 +8,6 @@ import { cn } from "@/lib/utils";
 export const THEME_STORAGE_KEY = "novastore-theme";
 const THEME_EVENT = "novastore-theme-change";
 
-// Se inyecta en <head> (app/layout.tsx) y corre antes de pintar: aplica
-// el tema guardado o, si nunca se eligió, el del sistema operativo. Así
-// la página no "parpadea" en claro al cargar en modo oscuro.
 export const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("${THEME_STORAGE_KEY}");var d=t?t==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.classList.toggle("dark",d)}catch(e){}})()`;
 
 function subscribe(callback: () => void) {

@@ -8,9 +8,6 @@ const loginSchema = z.object({
   password: z.string().min(1),
 });
 
-// Login de la tienda: SOLO clientes. El personal (ADMIN/CATALOGO) entra por
-// /admin/login (api/auth/staff-login), con su sesión más corta. Así cada
-// puerta deja pasar únicamente a quien le corresponde, en los dos sentidos.
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const parsed = loginSchema.safeParse(body);
@@ -26,9 +23,6 @@ export async function POST(request: Request) {
   if (!user) return genericError;
   if (!(await verifyPassword(user, parsed.data.password))) return genericError;
 
-  // Recién con la contraseña correcta se dice que es una cuenta del
-  // personal: antes de eso cualquiera podría usarlo para averiguar qué
-  // correos son de administradores.
   if (user.role !== "CLIENT") {
     return NextResponse.json(
       {

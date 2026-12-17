@@ -7,9 +7,6 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // getSession() ya compara el rol con la base: una cuenta que dejó de ser
-  // del personal (o que se borró) queda fuera aquí mismo,
-  // aunque proxy.ts lo haya dejado pasar por el rol viejo de su cookie.
   const session = await getSession();
   if (!session || !canManageProducts(session.role)) redirect("/admin/login");
   // Contraseña temporal (cuenta nueva o restablecida): primero la cambia.

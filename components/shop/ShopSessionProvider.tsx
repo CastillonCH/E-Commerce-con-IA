@@ -7,11 +7,6 @@ import type { Product } from "@/types";
 import type { Session } from "@/lib/auth";
 import { useCartStore } from "@/store/cart-store";
 
-// Solo un cliente con sesión puede llenar el carrito. Si alguien sin
-// sesión pulsa "Añadir al carrito" o "Comprar ahora", NO se agrega nada:
-// se recuerda el producto aquí y se le manda al login. Al volver ya con
-// sesión, el provider lo agrega (una sola vez) — así no tiene que buscarlo
-// de nuevo.
 const PENDING_KEY = "novastore-pending-cart";
 
 interface PendingCartItem {
@@ -32,9 +27,6 @@ export function ShopSessionProvider({
   const clearCart = useCartStore((state) => state.clear);
 
   useEffect(() => {
-    // El carrito vive en localStorage y no es de nadie: sin sesión (cerró
-    // sesión o expiró) se vacía, para que el siguiente que use este
-    // navegador no herede los productos del anterior.
     if (!session) {
       clearCart();
       return;
@@ -60,11 +52,6 @@ export function useShopSession(): Session | null {
   return useContext(SessionContext);
 }
 
-/**
- * Agrega al carrito solo si hay sesión. Sin sesión, guarda el producto
- * como pendiente y redirige al login; al volver a esta misma página con
- * sesión, ShopSessionProvider lo agrega.
- */
 export function useAddToCart() {
   const session = useShopSession();
   const addItem = useCartStore((state) => state.addItem);

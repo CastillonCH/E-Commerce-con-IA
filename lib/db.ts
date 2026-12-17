@@ -1,10 +1,6 @@
 import "server-only";
 import { Pool, types } from "pg";
 
-// Los campos `numeric`/`decimal` de Postgres vienen como string por defecto
-// (para no perder precisión en valores arbitrarios). A esta escala —precios
-// en soles— un float es más que suficiente y evita que cada repo tenga que
-// hacer parseFloat() a mano en cada columna numérica.
 types.setTypeParser(1700 /* numeric */, (value: string) => parseFloat(value));
 
 let pool: Pool | undefined;

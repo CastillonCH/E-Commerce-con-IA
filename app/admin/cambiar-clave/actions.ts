@@ -9,9 +9,6 @@ export interface CambiarClaveResult {
   error?: string;
 }
 
-// El personal entra al panel con datos de clientes y pedidos: se le exige
-// una contraseña algo más fuerte que al cliente (mínimo 10, con letras y
-// números).
 const schema = z
   .object({
     actual: z.string().min(1, "Escribe tu contraseña actual."),

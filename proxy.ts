@@ -13,15 +13,6 @@ const ADMIN_ONLY_PATHS = [
   "/admin/duplicados",
 ];
 
-/**
- * Comprobación OPTIMISTA: solo decide si deja pasar la request o redirige
- * al login, a partir de la cookie de sesión. No es la última palabra —
- * cada Server Component/Action/route handler que lee o muta datos vuelve a
- * comprobar el rol por su cuenta (defensa en profundidad), y eventualmente
- * lo hará también el backend real. proxy.ts no puede, por sí solo,
- * garantizar autorización: solo evita que una request sin sesión llegue a
- * renderizar una página protegida.
- */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 

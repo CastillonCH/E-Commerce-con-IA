@@ -18,9 +18,6 @@ import {
   obtenerModoCarga,
 } from "@/lib/data/users-repo";
 
-// Pruebas de integración contra una PostgreSQL real (ver
-// tests/db-global-setup.ts): se saltan si no hay DATABASE_URL, en vez de
-// fallar, para que `npm test` siga funcionando sin una base levantada.
 const DEMO_PASSWORD = "NovaStore2026!";
 
 describe.skipIf(!process.env.DATABASE_URL)(
@@ -175,9 +172,6 @@ describe.skipIf(!process.env.DATABASE_URL)(
       });
 
       it("nunca queda el sistema sin un administrador activo", async () => {
-        // Otro admin intenta desactivar al único admin original: si es el
-        // último activo, la base lo impide. Se desactivan primero los demás
-        // admins que crearon otros tests.
         const otro = `ultimo-${Date.now()}@novastore.pe`;
         const { id: otroId } = await crearMiembroPersonal({ nombre: "Admin Temporal", email: otro, rol: "ADMIN" });
         for (const m of await listPersonal()) {

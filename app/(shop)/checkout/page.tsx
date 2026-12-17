@@ -34,9 +34,6 @@ export default async function CheckoutPage({ searchParams }: CheckoutPageProps) 
     );
   }
 
-  // El precio y el stock salen de la base, no de la URL; la cantidad se
-  // acota al stock disponible. Si el producto no existe o está agotado,
-  // se cae al checkout normal del carrito.
   const producto = productoId ? await getProductById(productoId) : null;
   const compraDirecta =
     producto && producto.stock > 0

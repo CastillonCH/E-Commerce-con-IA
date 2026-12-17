@@ -3,11 +3,7 @@ ningún modelo entrenado cargado (ver app/modelos/registro.py). Clasifica
 con reglas simples de palabras clave sobre el título, y genera
 embeddings deterministas (hash del texto) solo para que el flujo de
 alta de producto no se rompa en desarrollo.
-
-Esto NUNCA debe confundirse con una predicción real: main.py siempre
-marca `modo: "demo"` en la respuesta, y el frontend debe mostrar un
-aviso visible cuando lo reciba (ver components/admin — panel de
-sugerencia IA)."""
+"""
 
 from __future__ import annotations
 
@@ -16,10 +12,6 @@ import hashlib
 from app.config import CATEGORIAS
 from app.esquemas import TopK
 
-# Palabras clave en español por categoría — intencionalmente simple (no
-# es NLP de verdad). Alcanza para que, sin ningún modelo entrenado, el
-# flujo completo (alta de producto -> sugerencia -> revisión -> publicar)
-# se pueda probar de punta a punta.
 PALABRAS_CLAVE: dict[str, list[str]] = {
     "Audio y audífonos": ["audífono", "parlante", "altavoz", "bluetooth", "micrófono", "bocina"],
     "Laptops y computadoras": ["laptop", "notebook", "computadora", "pc", "monitor", "teclado"],

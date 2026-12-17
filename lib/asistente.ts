@@ -1,8 +1,3 @@
-// Asistente virtual de la tienda: entiende el mensaje del cliente por
-// reglas (palabras clave, sin modelo de lenguaje externo) y decide qué
-// hacer. La respuesta la arma app/api/asistente/route.ts con datos reales
-// del catálogo, los pedidos del cliente y, si manda una foto, la IA de
-// clasificación (CU1 + CU2, la misma de la carga de productos).
 
 export type Intencion =
   | { tipo: "saludo" }

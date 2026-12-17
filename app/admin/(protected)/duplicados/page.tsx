@@ -9,9 +9,6 @@ export default async function AdminDuplicatesPage() {
     listPossibleDuplicates(),
   ]);
 
-  // El respaldo de texto solo aporta algo para productos que la IA (CU5)
-  // todavía no comparó — si ya hay un par por embeddings para ese mismo
-  // producto, no tiene sentido mostrarlo dos veces con dos criterios.
   const idsConDeteccionIA = new Set(detectados.flatMap((d) => [d.a.id, d.b.id]));
   const respaldoRelevante = respaldoSinIA.filter(
     (par) => !idsConDeteccionIA.has(par.a.id) && !idsConDeteccionIA.has(par.b.id),

@@ -1,7 +1,3 @@
-// Historial de las iteraciones de entrenamiento (CRISP-DM), medido siempre
-// en el conjunto de PRUEBA. Fuentes: ml/modelos*/**/metricas.json (it. 2 a
-// 9), resultados de la it. 1 y ml/modelos/duplicados/resumen_duplicados.json.
-// Validación y prueba son los mismos 980/981 productos desde la it. 2.
 
 export interface Iteracion {
   numero: number;

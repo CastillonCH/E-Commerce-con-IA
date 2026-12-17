@@ -1,7 +1,3 @@
-// Distancia de Levenshtein normalizada a [0, 1]: 1 = nombres idénticos,
-// 0 = completamente distintos. Usada para detectar productos de una misma
-// marca publicados dos veces con nombres casi iguales (ver
-// lib/data/products-repo.ts -> listPossibleDuplicates).
 export function similarity(a: string, b: string): number {
   const s1 = a.trim().toLowerCase();
   const s2 = b.trim().toLowerCase();
